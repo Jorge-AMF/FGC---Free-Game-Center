@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/img/banner.png" alt="FGC – Free Game Center" width="100%">
+  <img src="banner.png" alt="FGC – Free Game Center" width="100%">
 </p>
 
 <h1 align="center">FGC – Free Game Center</h1>
