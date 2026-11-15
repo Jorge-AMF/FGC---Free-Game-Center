@@ -47,15 +47,6 @@ Na disciplina de **Garantia da Qualidade de um Produto de Software**, o desafio 
 - **Funciona offline** e pode ser levado em um **pendrive** (Python portátil + launcher `FGC.exe` que abre o site em janela própria, sem janela de CMD).
 - **Modo demonstração**: mostra, em uma janela de texto, por onde o código passa enquanto o site é usado.
 
-## Capturas de tela
-
-| Vitrine | Meu perfil |
-|---|---|
-| ![Vitrine](docs/img/home.png) | ![Perfil](docs/img/perfil.png) |
-
-| Testes automatizados | Cobertura (caixa-branca) |
-|---|---|
-| ![Testes](docs/img/testes.png) | ![Cobertura](docs/img/cobertura.png) |
 
 ## Como rodar
 
