@@ -144,7 +144,6 @@ No Windows, o **`rodar_testes.bat`** roda tudo e abre o relatório visual de cob
 ## Documentação
 
 - 📄 [Estratégia e Plano de Testes](Estrategia_e_Plano_de_Testes_FGC.pdf)
-- 📄 [Pré-projeto](docs/Pre-projeto_FGC.pdf)
 - 📝 [Histórico de mudanças](Registro_de_Mudanças_de_Escopo_FGC.pdf): inclui as mudanças de escopo feitas depois do plano.
 
 ## Autoria e créditos
