@@ -1,0 +1,59 @@
+# Banco de dados SQLite e arquivos WAL/SHM
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Uploads de usuários, capas geradas e arquivos de teste gerados
+uploads/
+FGC/uploads/
+arquivos_teste/
+FGC/arquivos_teste/
+static/capas/up_*
+FGC/static/capas/up_*
+
+# Jogos de exemplo (.zip e imagens locais)
+jogos_exemplo/*.zip
+jogos_exemplo/*.png
+jogos_exemplo/*.jpg
+jogos_exemplo/*.jpeg
+jogos_exemplo/*.webp
+FGC/jogos_exemplo/*.zip
+FGC/jogos_exemplo/*.png
+FGC/jogos_exemplo/*.jpg
+FGC/jogos_exemplo/*.jpeg
+FGC/jogos_exemplo/*.webp
+
+# Caches do Python, Pytest e relatórios de cobertura
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+FGC/htmlcov/
+
+# Ambientes virtuais, Python portátil e perfil de navegador do launcher
+.venv/
+venv/
+env/
+python/
+FGC/python/
+perfil_app/
+FGC/perfil_app/
+
+# Logs e binários locais
+*.log
+fgc_launcher.log
+fgc_instalacao.log
+FGC.exe
+FGC/FGC.exe
+FGC.zip
+
+# Arquivos de sistema e IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

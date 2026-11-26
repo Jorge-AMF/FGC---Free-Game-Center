@@ -1,0 +1,3 @@
+Como o FGC.exe foi gerado (Linux, mingw-w64):
+x86_64-w64-mingw32-windres launcher.rc -O coff -o launcher_res.o
+x86_64-w64-mingw32-gcc -O2 -Wall -municode -mwindows -static -o ../../FGC.exe launcher.c launcher_res.o -lws2_32 -lshell32

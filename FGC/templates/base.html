@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FGC - Free Game Center</title>
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='espada.png') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+</head>
+<body>
+<header>
+  <a class="brand" href="{{ url_for('index') }}" title="Voltar ao início">
+    <img class="espada" src="{{ url_for('static', filename='espada.png') }}" alt="">
+    <span class="marca"><span class="logo">FGC</span><span class="sub">Free Game Center</span></span>
+  </a>
+  <nav>
+    {% if session.usuario_id %}
+      <span class="ola">Olá, {{ session.usuario_nome }}</span>
+      <a class="btn-nav" href="{{ url_for('perfil') }}">Meu perfil</a>
+      <a class="btn-nav" href="{{ url_for('publicar') }}">Publicar jogo</a>
+      <a class="btn-nav" href="{{ url_for('logout') }}">Sair</a>
+    {% else %}
+      <a class="btn-nav" href="{{ url_for('login') }}">Entrar</a>
+      <a class="btn-nav ouro" href="{{ url_for('cadastro') }}">Cadastrar</a>
+    {% endif %}
+    <img class="avatar" src="{{ url_for('static', filename='avatar.png') }}" alt="Foto de perfil">
+  </nav>
+</header>
+{% block abas %}{% endblock %}
+<main>
+  {% for categoria, msg in get_flashed_messages(with_categories=true) %}
+    <p class="msg {{ categoria }}">{{ msg }}</p>
+  {% endfor %}
+  {% block conteudo %}{% endblock %}
+</main>
+</body>
+</html>

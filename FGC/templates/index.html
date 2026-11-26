@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block abas %}
+<div class="abas">
+  <div class="abas-lista">
+    <a class="{{ 'ativa' if not categoria }}" href="{{ url_for('index') }}">Todos</a>
+    {% for c in categorias %}
+    <a class="{{ 'ativa' if categoria == c }}" href="{{ url_for('index', categoria=c) }}">{{ c }}</a>
+    {% endfor %}
+  </div>
+  <form method="get" class="busca">
+    {% if categoria %}<input type="hidden" name="categoria" value="{{ categoria }}">{% endif %}
+    <input name="q" value="{{ q }}" placeholder="Procurar jogos">
+    <button>Buscar</button>
+  </form>
+</div>
+{% endblock %}
+{% block conteudo %}
+{% from "_capa.html" import capa %}
+{% if destaques %}
+<div class="roda">
+  {% for j in destaques %}
+  <a class="dest" href="{{ url_for('jogo', id=j.id) }}">{{ capa(j, 'dest') }}<span>{{ j.titulo }}</span></a>
+  {% endfor %}
+  {% if destaques|length > 1 %}
+  <button type="button" class="seta esq" aria-label="Jogo anterior">&lsaquo;</button>
+  <button type="button" class="seta dir" aria-label="Próximo jogo">&rsaquo;</button>
+  {% endif %}
+</div>
+<script>
+(function () {
+  var roda = document.querySelector('.roda');
+  if (!roda) return;
+  var cards = Array.prototype.slice.call(roda.querySelectorAll('.dest'));
+  var n = cards.length, centro = 0, antes = [];
+  function posicao(i) {            // distância do card até o centro (negativo = esquerda)
+    var o = ((i - centro) % n + n) % n;
+    if (o > n / 2) o -= n;
+    return o;
+  }
+  function desenhar() {
+    cards.forEach(function (c, i) {
+      var o = posicao(i), novo = Math.abs(o) > 2 ? 'x' : String(o), ant = antes[i];
+      var salto = ant !== undefined && ant !== 'x' && novo !== 'x' && Math.abs(Number(novo) - Number(ant)) > 2;
+      if (salto) c.style.transition = 'none';   // card que dá a volta por trás não atravessa a tela
+      c.setAttribute('data-pos', novo);
+      if (salto) { void c.offsetWidth; c.style.transition = ''; }
+      antes[i] = novo;
+    });
+  }
+  function girar(passo) { centro = ((centro + passo) % n + n) % n; desenhar(); }
+  cards.forEach(function (c, i) {
+    c.addEventListener('click', function (e) {
+      if (i !== centro) { e.preventDefault(); centro = i; desenhar(); }   // lateral: vai para o centro
+    });                                                                  // centro: abre a página do jogo
+  });
+  var esq = roda.querySelector('.esq'), dir = roda.querySelector('.dir');
+  if (esq) esq.addEventListener('click', function () { girar(-1); });
+  if (dir) dir.addEventListener('click', function () { girar(1); });
+  desenhar();
+})();
+</script>
+{% endif %}
+<h2 class="sec">{{ "Resultados da busca" if q else (categoria or "Todos os jogos") }}</h2>
+{% if jogos %}
+<div class="grade">
+  {% for j in jogos %}
+  <a class="card" href="{{ url_for('jogo', id=j.id) }}">
+    <div class="capa">{{ capa(j) }}</div>
+    <div class="info"><b>{{ j.titulo }}</b><small>criado por {{ j.criador or j.autor }}</small></div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<p>Nenhum jogo encontrado.</p>
+{% endif %}
+{% endblock %}

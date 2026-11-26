@@ -1,0 +1,2 @@
+Fonte do logo e das abas: Pixelify Sans (licença OFL, texto em OFL-PixelifySans.txt). Já está incluída: não precisa baixar nada.
+Para trocar de fonte, coloque o novo arquivo aqui e ajuste a linha @font-face no começo de static/estilo.css.

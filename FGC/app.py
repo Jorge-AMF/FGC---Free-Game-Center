@@ -1,0 +1,274 @@
+import os
+import sys
+import sqlite3
+import hashlib
+import time
+import threading
+import uuid
+import webbrowser
+
+# Garante que o Python ache os arquivos desta pasta, inclusive no Python portátil.
+PASTA = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, PASTA)
+
+from flask import (Flask, render_template, request, redirect, url_for,
+                   session, flash, send_from_directory, abort, g)
+from werkzeug.security import generate_password_hash, check_password_hash
+from validacoes import (LIMITE_BYTES, validar_senha, validar_extensao,
+                        validar_tamanho, validar_titulo, CATEGORIAS, validar_categoria, validar_email)
+from rastro import rastro
+from capas import extrair_capa
+
+
+def criar_app(config=None):
+    app = Flask(__name__)
+    app.config.update(
+        SECRET_KEY="fgc-chave-de-estudo",
+        BANCO=os.path.join(PASTA, "fgc.db"),
+        UPLOADS=os.path.join(PASTA, "uploads"),
+        CAPAS=os.path.join(PASTA, "static", "capas"),
+        MAX_CONTENT_LENGTH=LIMITE_BYTES + 5 * 1024 * 1024,  # margem para o formulário
+        SEND_FILE_MAX_AGE_DEFAULT=3600,  # cache de 1h para fontes, CSS e capas estáticas
+    )
+    if config:
+        app.config.update(config)
+    os.makedirs(app.config["UPLOADS"], exist_ok=True)
+
+    # gera um número fixo a partir do título (usado nas capas automáticas, para cada jogo ter a sua)
+    app.jinja_env.filters["semente"] = lambda t: int(hashlib.md5(str(t).encode("utf-8")).hexdigest()[:8], 16)
+
+    @app.before_request
+    def rastrear_requisicao():
+        g.inicio = time.perf_counter()
+        if not request.path.startswith("/static"):
+            rastro("requisicao: %s %s" % (request.method, request.path))
+
+    @app.after_request
+    def tempo_resposta(resposta):
+        if not request.path.startswith("/static") and "inicio" in g:
+            rastro("resposta %s em %.0f ms" % (resposta.status_code, (time.perf_counter() - g.inicio) * 1000))
+        return resposta
+
+    def db():
+        """Abre a conexão com o banco SQLite (uma por requisição)."""
+        if "db" not in g:
+            g.db = sqlite3.connect(app.config["BANCO"])
+            g.db.row_factory = sqlite3.Row
+            g.db.execute("PRAGMA journal_mode=WAL")
+            g.db.execute("PRAGMA synchronous=NORMAL")
+            g.db.execute("PRAGMA foreign_keys=ON")
+        return g.db
+
+    @app.teardown_appcontext
+    def fechar_db(_):
+        conexao = g.pop("db", None)
+        if conexao:
+            conexao.close()
+
+    with app.app_context():  # cria as tabelas e índices de performance se ainda não existirem
+        db().executescript("""
+            CREATE TABLE IF NOT EXISTS usuarios (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                nome TEXT NOT NULL,
+                email TEXT NOT NULL UNIQUE,
+                senha_hash TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS jogos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                titulo TEXT NOT NULL,
+                descricao TEXT,
+                arquivo TEXT NOT NULL,
+                nome_original TEXT NOT NULL,
+                tamanho INTEGER NOT NULL,
+                usuario_id INTEGER NOT NULL REFERENCES usuarios(id));
+        """)
+        colunas = [c["name"] for c in db().execute("PRAGMA table_info(jogos)")]
+        for coluna in ("capa", "categoria", "criador"):  # bancos antigos ganham as colunas novas
+            if coluna not in colunas:
+                db().execute("ALTER TABLE jogos ADD COLUMN %s TEXT" % coluna)
+        db().executescript("""
+            CREATE INDEX IF NOT EXISTS idx_jogos_categoria_id ON jogos(categoria, id DESC);
+            CREATE INDEX IF NOT EXISTS idx_jogos_usuario_id ON jogos(usuario_id, id DESC);
+        """)
+        db().execute("UPDATE jogos SET categoria = 'Outros' WHERE categoria IS NULL")
+        db().commit()
+
+    def buscar_jogo(id):
+        return db().execute(
+            "SELECT j.*, u.nome AS autor FROM jogos j "
+            "JOIN usuarios u ON u.id = j.usuario_id WHERE j.id = ?", (id,)).fetchone()
+
+    # RF04 - listar e buscar jogos (por título e por categoria)
+    @app.route("/")
+    def index():
+        q = request.args.get("q", "").strip()
+        categoria = request.args.get("categoria", "")
+        sql = "SELECT j.*, u.nome AS autor FROM jogos j JOIN usuarios u ON u.id = j.usuario_id"
+        condicoes, args = [], []
+        if q:
+            condicoes.append("j.titulo LIKE ?")
+            args.append(f"%{q}%")
+        if categoria in CATEGORIAS:
+            condicoes.append("j.categoria = ?")
+            args.append(categoria)
+        else:
+            categoria = ""
+        if condicoes:
+            sql += " WHERE " + " AND ".join(condicoes)
+        jogos = db().execute(sql + " ORDER BY j.id DESC", args).fetchall()
+        return render_template("index.html", jogos=jogos, q=q, categoria=categoria,
+                               categorias=CATEGORIAS, destaques=jogos[:5] if not q else [])
+
+    # RF01 - cadastro
+    @app.route("/cadastro", methods=["GET", "POST"])
+    def cadastro():
+        if request.method == "POST":
+            nome = request.form.get("nome", "").strip()
+            email = request.form.get("email", "").strip().lower()
+            senha = request.form.get("senha", "")
+            if not nome:
+                flash("Informe o seu nome.", "erro")
+            elif not validar_email(email):
+                flash("Use um e-mail válido de um destes provedores: Gmail, Outlook, Hotmail, iCloud, Proton ou Tuta.", "erro")
+            elif not validar_senha(senha):
+                flash("A senha deve ter no mínimo 8 caracteres, com letra maiúscula, minúscula, número e caractere especial.", "erro")
+            elif db().execute("SELECT 1 FROM usuarios WHERE email = ?", (email,)).fetchone():
+                rastro("cadastro: e-mail ja existe no banco -> recusado")
+                flash("E-mail já cadastrado.", "erro")
+            else:
+                db().execute(
+                    "INSERT INTO usuarios (nome, email, senha_hash) VALUES (?, ?, ?)",
+                    (nome, email, generate_password_hash(senha)))  # senha protegida (hash)
+                db().commit()
+                rastro("cadastro: senha virou hash e a conta foi gravada na tabela usuarios")
+                flash("Conta criada! Faça login.", "ok")
+                return redirect(url_for("login"))
+        return render_template("cadastro.html")
+
+    # RF02 - login
+    @app.route("/login", methods=["GET", "POST"])
+    def login():
+        if request.method == "POST":
+            email = request.form.get("email", "").strip().lower()
+            senha = request.form.get("senha", "")
+            usuario = db().execute("SELECT * FROM usuarios WHERE email = ?", (email,)).fetchone()
+            senha_ok = bool(usuario) and check_password_hash(usuario["senha_hash"], senha)
+            rastro("login: usuario existe? %s; senha confere com o hash guardado? %s" % ("sim" if usuario else "nao", "sim" if senha_ok else "nao"))
+            if senha_ok:
+                session["usuario_id"] = usuario["id"]
+                session["usuario_nome"] = usuario["nome"]
+                return redirect(url_for("index"))
+            flash("E-mail ou senha incorretos.", "erro")
+        return render_template("login.html")
+
+    @app.route("/logout")
+    def logout():
+        session.clear()
+        return redirect(url_for("index"))
+
+    # RF03 - publicar jogo (RN03, RN04, RN05, RN06)
+    @app.route("/publicar", methods=["GET", "POST"])
+    def publicar():
+        if "usuario_id" not in session:  # RN06: só logado publica
+            flash("Faça login para publicar um jogo.", "erro")
+            return redirect(url_for("login"))
+        if request.method == "POST":
+            titulo = request.form.get("titulo", "").strip()
+            descricao = request.form.get("descricao", "").strip()
+            arquivo = request.files.get("arquivo")
+            if not validar_titulo(titulo):
+                flash("O título é obrigatório.", "erro")
+            elif not arquivo or not arquivo.filename:
+                flash("Escolha um arquivo .zip.", "erro")
+            elif not validar_extensao(arquivo.filename):
+                flash("Arquivo recusado: só são aceitos arquivos .zip.", "erro")
+            else:
+                arquivo.stream.seek(0, os.SEEK_END)  # mede o tamanho do arquivo
+                tamanho = arquivo.stream.tell()
+                arquivo.stream.seek(0)
+                rastro("publicar: arquivo medido em %d bytes" % tamanho)
+                if not validar_tamanho(tamanho):
+                    flash("Tamanho inválido: o arquivo deve ter no máximo 100 MB.", "erro")
+                else:
+                    nome_salvo = uuid.uuid4().hex + ".zip"
+                    caminho = os.path.join(app.config["UPLOADS"], nome_salvo)
+                    arquivo.save(caminho)
+                    capa = extrair_capa(caminho, app.config["CAPAS"])
+                    rastro("publicar: arquivo salvo; capa tirada do zip: %s" % (capa or "nenhuma (usa capa automatica)"))
+                    cursor = db().execute(
+                        "INSERT INTO jogos (titulo, descricao, arquivo, nome_original, tamanho, usuario_id, categoria, capa) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                        (titulo, descricao, nome_salvo, arquivo.filename, tamanho, session["usuario_id"],
+                         validar_categoria(request.form.get("categoria")), capa))
+                    db().commit()
+                    flash("Jogo publicado!", "ok")
+                    return redirect(url_for("jogo", id=cursor.lastrowid))
+        return render_template("publicar.html", categorias=CATEGORIAS)
+
+    @app.route("/jogo/<int:id>")
+    def jogo(id):
+        j = buscar_jogo(id)
+        if not j:
+            abort(404)
+        return render_template("jogo.html", j=j)
+
+    # RF05 - baixar jogo
+    @app.route("/baixar/<int:id>")
+    def baixar(id):
+        j = buscar_jogo(id)
+        if not j:
+            abort(404)
+        rastro("baixar: entregando o arquivo '%s' (jogo id %d)" % (j["nome_original"], id))
+        return send_from_directory(app.config["UPLOADS"], j["arquivo"],
+                                   as_attachment=True, download_name=j["nome_original"])
+
+    # Perfil: dados do cadastro e jogos publicados, com botão para retirar
+    @app.route("/perfil")
+    def perfil():
+        if "usuario_id" not in session:
+            flash("Faça login para ver o seu perfil.", "erro")
+            return redirect(url_for("login"))
+        usuario = db().execute("SELECT nome, email FROM usuarios WHERE id = ?", (session["usuario_id"],)).fetchone()
+        jogos = db().execute("SELECT * FROM jogos WHERE usuario_id = ? ORDER BY id DESC", (session["usuario_id"],)).fetchall()
+        return render_template("perfil.html", usuario=usuario, jogos=jogos)
+
+    @app.route("/jogo/<int:id>/retirar", methods=["POST"])
+    def retirar(id):
+        if "usuario_id" not in session:
+            return redirect(url_for("login"))
+        j = db().execute("SELECT * FROM jogos WHERE id = ? AND usuario_id = ?", (id, session["usuario_id"])).fetchone()
+        if not j:
+            abort(404)  # não existe ou não é do usuário logado
+        capa = j["capa"] if (j["capa"] or "").startswith("up_") else None
+        for pasta, nome in ((app.config["UPLOADS"], j["arquivo"]), (app.config["CAPAS"], capa)):
+            if nome:
+                try:
+                    os.remove(os.path.join(pasta, nome))
+                except OSError:
+                    pass
+        db().execute("DELETE FROM jogos WHERE id = ?", (id,))
+        db().commit()
+        rastro("retirar: jogo id %d apagado do banco e dos arquivos" % id)
+        flash("Jogo retirado do FGC.", "ok")
+        return redirect(url_for("perfil"))
+
+    @app.errorhandler(404)
+    def nao_encontrado(_):
+        return render_template("erro.html", mensagem="Jogo ou página não encontrada."), 404
+
+    @app.errorhandler(413)
+    def grande_demais(_):
+        return render_template("erro.html", mensagem="O arquivo enviado é grande demais."), 413
+
+    return app
+
+
+if __name__ == "__main__":
+    app = criar_app()
+    from exemplos import carregar_exemplos
+    carregar_exemplos(app)  # copia jogos novos de jogos_exemplo/ (rápido quando não há nada novo)
+    host = os.environ.get("FGC_HOST", "127.0.0.1")
+    porta = int(os.environ.get("FGC_PORT", "5000"))
+    endereco = f"http://127.0.0.1:{porta}"
+    if os.environ.get("FGC_SEM_NAVEGADOR") != "1":  # o FGC.exe e o Docker definem FGC_SEM_NAVEGADOR=1
+        threading.Timer(1.5, lambda: webbrowser.open(endereco)).start()
+    app.run(host=host, port=porta)

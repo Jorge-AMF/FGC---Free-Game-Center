@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block conteudo %}
+{% from "_capa.html" import capa %}
+<h1>{{ j.titulo }}</h1>
+<div class="capa-grande">{{ capa(j) }}</div>
+<p><small>criado por {{ j.criador or j.autor }} - {{ (j.tamanho / 1048576)|round(1) }} MB - {{ j.categoria or "Outros" }}</small></p>
+<p>{{ j.descricao or "Sem descrição." }}</p>
+<p class="dica"><b>Como jogar:</b> baixe o arquivo, extraia o .zip e abra o jogo no seu computador.</p>
+<a class="botao" href="{{ url_for('baixar', id=j.id) }}">Baixar</a>
+{% endblock %}

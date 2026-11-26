@@ -5,16 +5,18 @@
 <h1 align="center">FGC – Free Game Center</h1>
 
 <p align="center">
-  <b>Catálogo web local de jogos gratuitos</b>, com vitrine estilo loja, publicação de jogos em <code>.zip</code> e uma suíte de testes automatizados.<br>
+  <b>Catálogo web local de jogos gratuitos</b>, com vitrine estilo loja, publicação de jogos em <code>.zip</code>, containerização Docker e suíte completa de testes automatizados de QA.<br>
   Projeto acadêmico de <b>Garantia da Qualidade de Software</b> – IBMR (Barra).
 </p>
 
 <p align="center">
   <img alt="Python" src="https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white">
   <img alt="Flask" src="https://img.shields.io/badge/Flask-3-000000?logo=flask&logoColor=white">
-  <img alt="SQLite" src="https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white">
-  <img alt="Testes" src="https://img.shields.io/badge/testes-20%20passando-brightgreen">
-  <img alt="Cobertura" src="https://img.shields.io/badge/cobertura%20de%20ramos%20(valida%C3%A7%C3%B5es)-100%25-brightgreen">
+  <img alt="SQLite" src="https://img.shields.io/badge/SQLite-WAL-003B57?logo=sqlite&logoColor=white">
+  <img alt="Docker" src="https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white">
+  <img alt="Testes" src="https://img.shields.io/badge/testes%20QA-127%20passando-brightgreen">
+  <img alt="Cobertura Validações" src="https://img.shields.io/badge/cobertura%20(valida%C3%A7%C3%B5es)-100%25-brightgreen">
+  <img alt="Cobertura Global" src="https://img.shields.io/badge/cobertura%20global%20de%20ramos-94%25-brightgreen">
   <img alt="Windows" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?logo=windows&logoColor=white">
   <img alt="Licença" src="https://img.shields.io/badge/licen%C3%A7a-MIT-blue">
 </p>
@@ -23,7 +25,7 @@
 
 ## Sobre o projeto
 
-O **FGC (Free Game Center)** é um site, feito para rodar no próprio computador (inclusive de um pendrive e **sem internet**), onde qualquer pessoa pode **publicar** e **baixar** jogos gratuitos.
+O **FGC (Free Game Center)** é um site feito para rodar no próprio computador (inclusive direto de um **pendrive e sem internet**) ou em **containers Docker**, onde qualquer pessoa pode **publicar** e **baixar** jogos gratuitos.
 
 ### A ideia
 
@@ -33,7 +35,7 @@ A ideia foi criar uma **"vitrine" simples, só de jogos gratuitos**: o desenvolv
 
 ### Para que ele foi feito
 
-Na disciplina de **Garantia da Qualidade de um Produto de Software**, o desafio era **planejar, executar e gerenciar testes** de um produto. Em vez de só testar um sistema pronto, eu **idealizei e desenvolvi o produto** e o usei como base para um ciclo completo de qualidade: requisitos, riscos, estratégia de testes, rastreabilidade, testes automatizados, medição de cobertura e decisão de liberação.
+Na disciplina de **Garantia da Qualidade de um Produto de Software**, o desafio era **planejar, executar e gerenciar testes** de um produto. Em vez de só testar um sistema pronto, a equipe **idealizou e desenvolveu o produto** e o usou como base para um ciclo completo de qualidade: requisitos, análise de riscos, estratégia de testes, matriz de rastreabilidade, testes automatizados de unidade e integração, medição de cobertura de ramos e decisão de liberação.
 
 ## Funcionalidades
 
@@ -41,52 +43,70 @@ Na disciplina de **Garantia da Qualidade de um Produto de Software**, o desafio 
 - **Publicar jogo** em `.zip` (até 100 MB) com título, descrição e categoria.
 - **Vitrine** com **roda de destaques** (gira ao clicar nos jogos laterais ou nas setas) e grade de jogos.
 - **Abas de categorias** (Ação, Aventura, Estratégia, Simulação, Puzzle, Outros) e **busca** por título.
-- **Capas automáticas**: usa uma imagem de dentro do `.zip` (lida com segurança) ou gera uma capa única para cada título.
+- **Capas automáticas**: usa uma imagem de dentro do `.zip` (inspecionada por *magic bytes* com segurança) ou gera uma capa SVG exclusiva para cada título.
 - **Página do jogo** com "criado por" e **download**.
 - **Meu perfil**: dados do cadastro, jogos publicados e botão **Retirar** (só o dono retira).
-- **Funciona offline** e pode ser levado em um **pendrive** (Python portátil + launcher `FGC.exe` que abre o site em janela própria, sem janela de CMD).
+- **Funciona offline em pendrive** (Python portátil + launcher `FGC.exe` que abre o site em janela própria, sem janela de CMD) **ou via Docker**.
 - **Modo demonstração**: mostra, em uma janela de texto, por onde o código passa enquanto o site é usado.
-
 
 ## Como rodar
 
-### Windows (recomendado)
+### Opção 1: Windows / Pendrive (recomendado para uso offline)
 
-1. Baixe o `FGC-v1.0-windows.zip` na aba **[Releases](../../releases)** e extraia.
-2. Dê dois cliques em **`FGC.exe`**.
-   Na primeira vez ele prepara o Python portátil (precisa de internet só nessa vez). Depois funciona sem internet.
-3. Se o `FGC.exe` for bloqueado pelo Windows ou pelo antivírus, use **`ABRIR_FGC.bat`**.
+1. Baixe o `FGC-v1.0-windows.zip` na aba **[Releases](../../releases)** (ou use a pasta `FGC/`).
+2. Dê dois cliques em **`FGC.exe`** (ou em **`FGC/ABRIR_FGC.bat`**).
+   Na primeira vez ele prepara o Python portátil (precisa de internet só nessa vez). Depois funciona 100% sem internet.
 
-### Pelo código-fonte
+### Opção 2: Com Docker e Docker Compose
+
+Ideal para rodar em ambiente padronizado (Windows, Linux ou macOS) ou executar a suíte de testes isoladamente:
 
 ```bash
-git clone https://github.com/SEU-USUARIO/fgc-free-game-center.git
-cd fgc-free-game-center
-pip install -r requirements.txt
-python app.py        # abre http://127.0.0.1:5000
+# Subir o servidor web do FGC em background (acessível em http://localhost:5000)
+docker compose up --build -d
+
+# Rodar a bateria completa de 127 testes QA e gerar o relatório de cobertura via Docker
+docker compose --profile qa run --rm fgc-qa-tests
+```
+
+### Opção 3: Pelo código-fonte (Python local)
+
+```bash
+git clone https://github.com/Jorge-AMF/FGC---Free-Game-Center.git
+cd FGC---Free-Game-Center
+pip install -r FGC/requirements.txt
+python FGC/app.py    # abre http://127.0.0.1:5000
 ```
 
 ### Jogos de exemplo
 
-Os jogos de exemplo **não** estão neste repositório (cada um tem a sua própria licença). Para ter a vitrine preenchida, coloque os `.zip` na pasta `jogos_exemplo/`, sem extrair e sem renomear. O FGC os carrega ao iniciar. Veja `jogos_exemplo/LEIA-ME.txt` para dar uma capa a cada jogo.
+Os jogos de exemplo **não** estão neste repositório (cada um tem a sua própria licença). Para ter a vitrine preenchida, coloque os `.zip` na pasta `FGC/jogos_exemplo/`, sem extrair e sem renomear. O FGC os carrega ao iniciar. Veja `FGC/jogos_exemplo/LEIA-ME.txt` para dar uma capa a cada jogo.
 
-## Testes e qualidade
+## Testes e Qualidade de Software (QA)
 
-O projeto tem um **plano de testes** (estratégia por nível, matriz de rastreabilidade requisito × caso de teste, critérios de entrada, saída e aprovação) e **20 testes automatizados**.
+O projeto conta com um **plano de testes documentado** (estratégia por nível, matriz de rastreabilidade requisito × caso de teste, critérios de entrada, saída e aprovação) e uma suíte expandida de **127 testes automatizados com Pytest**, atingindo **100% de cobertura de ramos nas regras de negócio (`validacoes.py`)** e **94% de cobertura global de ramos em toda a aplicação**.
 
-| Nível | O que cobre | Técnica |
+| Nível | O que cobre | Técnica de QA |
 |---|---|---|
-| Unidade | Funções de validação (senha, e-mail, arquivo, título, categoria) | Caixa-branca, valor-limite, cobertura de ramos |
-| Integração | Rotas, banco SQLite e arquivos enviados | Cliente de testes do Flask |
-| Validação | Regras de negócio com entradas válidas e inválidas | Caixa-preta, classes de equivalência |
-| Sistema | Fluxo completo: cadastrar, entrar, publicar, buscar, baixar e retirar | E2E |
+| **Unidade (`validacoes.py`)** | E-mail (8 provedores), senha forte, extensão `.zip`, tamanho (100 MB), título e categorias | Caixa-branca, Análise de Valor-Limite (BVA), Classes de Equivalência, Testes Parametrizados |
+| **Unidade (`capas.py`, `rastro.py`, `exemplos.py`)** | Assinatura binária (*magic bytes* PNG/JPG/WEBP), limite de 4 MB, extração segura de `.zip`, logger de demonstração e carga idempotente de exemplos | Caixa-branca, Testes de Robustez e Isolamento com `tmp_path` e `monkeypatch` |
+| **Integração (`app.py`)** | Rotas HTTP, banco SQLite (WAL), autenticação, proteção de rotas, erros `404`/`413` e upload/download | Cliente de testes do Flask |
+| **Sistema (E2E)** | Fluxo completo do usuário: cadastrar, entrar, publicar, buscar, filtrar, baixar e retirar | Caixa-preta / End-to-End |
+
+### Como rodar os testes automatizados
+
+Você pode executar toda a suíte de testes e gerar o relatório visual de cobertura (`FGC/htmlcov/index.html`) de três formas:
 
 ```bash
-python -m pytest -v                                      # roda os testes
-python -m pytest --cov=validacoes --cov-branch           # cobertura de ramos
-```
+# 1. Script automatizado multiplataforma (Python)
+python executar_testes_qa.py --abrir-html
 
-No Windows, o **`rodar_testes.bat`** roda tudo e abre o relatório visual de cobertura. O **`DEMO_FGC.bat`** abre o site com o rastro do código no console.
+# 2. Script Batch no Windows (dois cliques ou via terminal)
+rodar_testes.bat
+
+# 3. Diretamente via Pytest
+pytest -v --cov=app --cov=validacoes --cov=capas --cov=exemplos --cov=rastro --cov-branch --cov-report=term-missing
+```
 
 ## Regras de negócio
 
@@ -95,7 +115,7 @@ No Windows, o **`rodar_testes.bat`** roda tudo e abre o relatório visual de cob
 | RN01 | O e-mail é único por conta. |
 | RN02 | Senha com no mínimo 8 caracteres, com maiúscula, minúscula, número e caractere especial. |
 | RN03 | O upload aceita somente arquivos `.zip`. |
-| RN04 | Tamanho máximo do arquivo: 100 MB. |
+| RN04 | Tamanho máximo do arquivo: 100 MB (`104.857.600` bytes). |
 | RN05 | O título do jogo é obrigatório. |
 | RN06 | Só usuários autenticados publicam; listar e baixar é livre. |
 | RN07 | Todos os jogos são gratuitos. |
@@ -103,55 +123,58 @@ No Windows, o **`rodar_testes.bat`** roda tudo e abre o relatório visual de cob
 
 ## Estrutura do projeto
 
-```
+```text
 .
-├── app.py                  # servidor Flask: rotas, banco SQLite e regras do site
-├── validacoes.py           # regras de negócio (e-mail, senha, arquivo, título, categoria)
-├── capas.py                # capa do jogo a partir de imagem dentro do .zip
-├── exemplos.py             # carga dos jogos de exemplo
-├── rastro.py               # modo demonstração
-├── templates/              # páginas HTML (Jinja2)
-├── static/                 # CSS, fontes, ícones e capas
-├── tests/                  # testes automatizados (pytest)
-├── tools/                  # scripts auxiliares e launcher em C (Windows)
-├── docs/                   # plano de testes, pré-projeto e imagens
-├── ABRIR_FGC.bat           # inicializador (prepara o Python portátil na 1ª vez)
-├── DEMO_FGC.bat            # modo demonstração
-└── rodar_testes.bat        # testes + relatório de cobertura
+├── FGC/
+│   ├── app.py                  # servidor Flask: rotas, banco SQLite (WAL + índices) e regras do site
+│   ├── validacoes.py           # regras de negócio (e-mail, senha, arquivo, título, categoria)
+│   ├── capas.py                # extração segura de capa a partir de imagem dentro do .zip
+│   ├── exemplos.py             # carga otimizada dos jogos de exemplo
+│   ├── rastro.py               # modo demonstração (FGC_DEMO=1)
+│   ├── templates/              # páginas HTML (Jinja2) e gerador de capas SVG
+│   ├── static/                 # CSS, fonte Pixelify Sans e ícones
+│   ├── tests/                  # suíte de testes (sistema, unidade e integração)
+│   ├── tools/                  # scripts auxiliares e código-fonte do launcher em C (Windows)
+│   ├── docs/                   # plano de testes, pré-projeto e imagens
+│   ├── ABRIR_FGC.bat           # inicializador (prepara o Python portátil na 1ª vez)
+│   ├── DEMO_FGC.bat            # modo demonstração
+│   └── rodar_testes.bat        # executor de testes + relatório HTML de cobertura
+├── tests/                      # suíte de testes unitários padrões de QA (espelhada na raiz)
+├── ejecutar_testes_qa.py       # script Python automatizado para rodar testes e cobertura
+├── rodar_testes.bat            # atalho na raiz para rodar a suíte completa de testes QA
+├── Dockerfile                  # imagem Docker da aplicação e ambiente de testes
+├── docker-compose.yml          # orquestração dos serviços fgc-web e fgc-qa-tests
+└── pytest.ini                  # configuração global do Pytest
 ```
 
-## Decisões técnicas
+## Decisões técnicas e de performance
 
-- **Flask + SQLite**: leves, sem servidor de banco para instalar, ideais para rodar em qualquer computador e em pendrive.
-- **Regras de validação em funções separadas** (`validacoes.py`): ficam fáceis de testar sozinhas, o que permite os testes de unidade e a medição de cobertura.
-- **Senhas com hash**, **SQL parametrizado** (contra injeção de SQL) e *autoescape* do Jinja2 (contra XSS).
-- **Imagens do `.zip` lidas com limites** (tipo conferido pelos bytes, até 4 MB, nada é executado), e **só o dono** pode retirar um jogo.
-- **Launcher em C** (`tools/launcher`): liga o servidor em segundo plano, abre o site em janela própria e encerra tudo ao fechar.
+- **Flask + SQLite em modo WAL**: leves, sem servidor externo para instalar, com `PRAGMA journal_mode=WAL` e índices compostos (`idx_jogos_categoria_id`, `idx_jogos_usuario_id`) para consultas rápidas mesmo rodando direto de pendrives USB.
+- **Regras de validação isoladas** (`validacoes.py`): funções puras e fáceis de testar unitariamente com 100% de cobertura de ramos.
+- **Segurança**: senhas com hash (`Werkzeug`), SQL 100% parametrizado (contra SQL Injection), *autoescape* do Jinja2 (contra XSS), inspeção dos 12 bytes iniciais (*magic bytes*) antes de descomprimir imagens do `.zip` (limite de 4 MB, sem executar nada) e verificação estrita de autoria ao retirar jogos.
+- **Front-end otimizado**: imagens com `loading="lazy" decoding="async"`, cache de estáticos configurado e capas automáticas em SVG determinístico sem colisão de IDs no DOM.
+- **Launcher nativo em C** (`FGC/tools/launcher`): inicia o servidor em segundo plano, abre o site em janela dedicada (modo `--app`) e encerra a árvore de processos ao fechar.
 
 ## Limitações conhecidas
 
 - O e-mail só é validado por formato e provedor: **não há confirmação** de que a caixa existe (isso exigiria envio de e-mail e internet).
 - O upload é validado por extensão e tamanho: **não há verificação de vírus** nem moderação de conteúdo.
-- Usa o servidor de desenvolvimento do Flask e foi pensado para **uso local**, não para a internet pública.
-
-## Ideias para o futuro
-
-- Favoritos e avaliações; capa personalizada enviada com o jogo.
-- Print automático para jogos de navegador (HTML).
-- Confirmação de e-mail e moderação de conteúdo.
-- Publicação em servidor, com banco de dados e armazenamento de arquivos na nuvem.
+- Usa o servidor embutido do Flask, pensado para **uso local/acadêmico**, não para exposição direta na internet pública sem um servidor WSGI/proxy reverso.
 
 ## Documentação
 
 - 📄 [Estratégia e Plano de Testes](Estrategia_e_Plano_de_Testes_FGC.pdf)
-- 📝 [Histórico de mudanças](Registro_de_Mudanças_de_Escopo_FGC.pdf): inclui as mudanças de escopo feitas depois do plano.
+- 📄 [Adendo à Estratégia e Plano de Testes](Adendo_Estrategia_e_Plano_de_Testes_FGC.pdf)
+- 📄 [Guia de Testes do FGC](Guia%20de%20Testes%20do%20FGC.pdf)
+- 📄 [Mapa do Projeto FGC – arquivo por arquivo](Mapa%20do%20Projeto%20FGC%20%E2%80%93%20arquivo%20por%20arquivo.pdf)
+- 📝 [Registro de Mudanças de Escopo](Registro_de_Mudan%C3%A7as_de_Escopo_FGC.pdf)
 
 ## Autoria e créditos
 
 - **Ideia e desenvolvimento:** Jorge Andrade Marcelino Fernandes.
 - **Equipe da disciplina (planejamento e testes):** Davi, Layo e Renan.
-- **Desenvolvimento com apoio de IA:** parte do código, dos testes e da documentação foi produzida com a ajuda do assistente **Claude (Anthropic)**; as decisões de produto, a revisão e os testes foram feitos pela equipe.
-- **Fonte** [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans) (licença OFL), incluída em `static/fonts/`.
+- **Desenvolvimento com apoio de IA:** parte do código, dos testes e da documentação contou com apoio de assistentes de IA; as decisões de produto, a revisão e a validação foram feitas pela equipe.
+- **Fonte** [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans) (licença OFL), incluída em `FGC/static/fonts/`.
 - **Jogos de exemplo** (não incluídos aqui), projetos de terceiros com licenças próprias:
   [Teeworlds](https://teeworlds.com), [OpenTTD](https://www.openttd.org), [Luanti](https://www.luanti.org), [Mindustry](https://anuke.itch.io/mindustry) e a [Coleção de Puzzles de Simon Tatham](https://www.chiark.greenend.org.uk/~sgtatham/puzzles/).
 
@@ -163,4 +186,4 @@ Código sob a licença **MIT**: veja [LICENSE](LICENSE).
 
 ## English summary
 
-**FGC – Free Game Center** is a local, offline-capable web catalog of free games built with **Python, Flask and SQLite**. Users sign up, upload games as `.zip` files (up to 100 MB) and visitors can browse a storefront-style showcase, filter by category, search and download. It ships with a Windows launcher that runs from a USB stick, **20 automated tests (pytest)** and a documented test plan with requirement-to-test traceability. Built for a Software Quality Assurance course at IBMR (Brazil), it covers unit, integration, validation and end-to-end testing, black-box and white-box techniques, and branch coverage (100% on validation rules).
+**FGC – Free Game Center** is a local, offline-capable web catalog of free games built with **Python, Flask and SQLite (WAL mode)**. Users sign up, upload games as `.zip` files (up to 100 MB) and visitors can browse a storefront-style showcase, filter by category, search and download. It runs both from a USB stick on Windows (via a native launcher) and via **Docker Compose**, shipping with **127 automated QA tests (pytest)** and a documented test plan with requirement-to-test traceability (100% branch coverage on validation rules, 94% overall branch coverage).
