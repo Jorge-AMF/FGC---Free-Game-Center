@@ -14,9 +14,9 @@
   <img alt="Flask" src="https://img.shields.io/badge/Flask-3-000000?logo=flask&logoColor=white">
   <img alt="SQLite" src="https://img.shields.io/badge/SQLite-WAL-003B57?logo=sqlite&logoColor=white">
   <img alt="Docker" src="https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white">
-  <img alt="Testes" src="https://img.shields.io/badge/testes%20QA-152%20passando-brightgreen">
+  <img alt="Testes" src="https://img.shields.io/badge/testes%20QA-158%20passando-brightgreen">
   <img alt="Cobertura ValidaÃ§Ãµes" src="https://img.shields.io/badge/cobertura%20(valida%C3%A7%C3%B5es)-100%25-brightgreen">
-  <img alt="Cobertura Global" src="https://img.shields.io/badge/cobertura%20global%20de%20ramos-94%25-brightgreen">
+  <img alt="Cobertura Global" src="https://img.shields.io/badge/cobertura%20global%20de%20ramos-92%25-brightgreen">
   <img alt="Windows" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?logo=windows&logoColor=white">
   <img alt="LicenÃ§a" src="https://img.shields.io/badge/licen%C3%A7a-MIT-blue">
 </p>
@@ -44,7 +44,8 @@ Na disciplina de **Garantia da Qualidade de um Produto de Software**, o desafio 
 - **Vitrine** com **roda de destaques** (gira ao clicar nos jogos laterais ou nas setas) e grade de jogos com mÃ©dia de estrelas.
 - **Abas de categorias** (AÃ§Ã£o, Aventura, EstratÃ©gia, SimulaÃ§Ã£o, Puzzle, Outros) e **busca** por tÃ­tulo.
 - **Capas automÃ¡ticas**: usa uma imagem de dentro do `.zip` (inspecionada por *magic bytes* com seguranÃ§a) ou gera uma capa SVG exclusiva para cada tÃ­tulo.
-- **PÃ¡gina do jogo** com "criado por", **contador de downloads**, **hash de integridade SHA-256**, **sistema de avaliaÃ§Ã£o por estrelas (1 a 5)** e botÃ£o de **download**.
+- **PÃ¡gina do jogo** com "criado por", **contador de downloads**, **hash de integridade SHA-256**, **sistema de avaliaÃ§Ã£o por estrelas (1 a 5)**, botÃ£o **Instalar na Biblioteca / â–¶ Jogar** e botÃ£o de **download do `.zip`**.
+- **Biblioteca Local (estilo Launcher Steam/Itch.io)**: permite escolher a pasta onde os jogos serÃ£o instalados, descompacta o `.zip` automaticamente com proteÃ§Ã£o contra *Zip Slip (Path Traversal)*, localiza o arquivo executÃ¡vel principal (`.exe`, `.bat` ou `index.html`, ignorando desinstaladores) e transforma o botÃ£o em **â–¶ Jogar** para abrir o jogo com 1 clique.
 - **Meu perfil (CRUD completo)**: dados do cadastro, jogos publicados, contador de downloads e botÃµes **Editar** (atualiza tÃ­tulo, descriÃ§Ã£o e categoria sem reenviar o `.zip`) e **Retirar** (sÃ³ o dono edita ou retira).
 - **Observabilidade e SeguranÃ§a Web**: endpoint `/health` (healthcheck JSON) e cabeÃ§alhos de proteÃ§Ã£o OWASP (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`).
 - **Funciona offline em pendrive** (Python portÃ¡til + launcher `FGC.exe` que abre o site em janela prÃ³pria, sem janela de CMD) **ou via Docker**.
@@ -85,7 +86,7 @@ Os jogos de exemplo **nÃ£o** estÃ£o neste repositÃ³rio (cada um tem a sua 
 
 ## Testes e Qualidade de Software (QA)
 
-O projeto conta com um **plano de testes documentado** (estratÃ©gia por nÃ­vel, matriz de rastreabilidade requisito Ã— caso de teste, critÃ©rios de entrada, saÃ­da e aprovaÃ§Ã£o) e uma suÃ­te expandida de **152 testes automatizados com Pytest**, atingindo **100% de cobertura de ramos nas regras de negÃ³cio (`validacoes.py`)** e **94% de cobertura global de ramos em toda a aplicaÃ§Ã£o**.
+O projeto conta com um **plano de testes documentado** (estratÃ©gia por nÃ­vel, matriz de rastreabilidade requisito Ã— caso de teste, critÃ©rios de entrada, saÃ­da e aprovaÃ§Ã£o) e uma suÃ­te expandida de **158 testes automatizados com Pytest**, atingindo **100% de cobertura de ramos nas regras de negÃ³cio (`validacoes.py`)** e **92% de cobertura global de ramos em toda a aplicaÃ§Ã£o**.
 
 | NÃ­vel | O que cobre | TÃ©cnica de QA |
 |---|---|---|

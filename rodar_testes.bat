@@ -24,7 +24,7 @@ echo [INFO] Usando interpretador: %PY%
 echo.
 
 cd FGC
-"%PY%" -m pytest -v --cov=app --cov=validacoes --cov=capas --cov=exemplos --cov=rastro --cov-branch --cov-report=term-missing --cov-report=html
+"%PY%" -m pytest -v --cov=app --cov=validacoes --cov=capas --cov=exemplos --cov=biblioteca --cov=rastro --cov-branch --cov-report=term-missing --cov-report=html
 set "EXIT_CODE=%ERRORLEVEL%"
 
 echo.

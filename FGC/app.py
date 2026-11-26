@@ -19,6 +19,8 @@ from validacoes import (LIMITE_BYTES, validar_senha, validar_extensao,
                         validar_email, validar_nota, validar_conteudo_zip)
 from rastro import rastro
 from capas import extrair_capa
+from biblioteca import (validar_pasta_biblioteca, instalar_jogo,
+                        iniciar_jogo, desinstalar_jogo)
 
 
 def criar_app(config=None):
@@ -28,6 +30,7 @@ def criar_app(config=None):
         BANCO=os.path.join(PASTA, "fgc.db"),
         UPLOADS=os.path.join(PASTA, "uploads"),
         CAPAS=os.path.join(PASTA, "static", "capas"),
+        BIBLIOTECA=os.path.join(PASTA, "biblioteca_jogos"),
         MAX_CONTENT_LENGTH=LIMITE_BYTES + 5 * 1024 * 1024,  # margem para o formulário
         SEND_FILE_MAX_AGE_DEFAULT=3600,  # cache de 1h para fontes, CSS e capas estáticas
     )
@@ -101,9 +104,22 @@ def criar_app(config=None):
             CREATE INDEX IF NOT EXISTS idx_jogos_categoria_id ON jogos(categoria, id DESC);
             CREATE INDEX IF NOT EXISTS idx_jogos_usuario_id ON jogos(usuario_id, id DESC);
             CREATE INDEX IF NOT EXISTS idx_avaliacoes_jogo_id ON avaliacoes(jogo_id);
+            CREATE TABLE IF NOT EXISTS config_sistema (
+                chave TEXT PRIMARY KEY,
+                valor TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS biblioteca (
+                jogo_id INTEGER PRIMARY KEY REFERENCES jogos(id) ON DELETE CASCADE,
+                pasta_instalada TEXT NOT NULL,
+                executavel TEXT);
         """)
         db().execute("UPDATE jogos SET categoria = 'Outros' WHERE categoria IS NULL")
         db().commit()
+
+    def obter_pasta_biblioteca():
+        linha = db().execute("SELECT valor FROM config_sistema WHERE chave = 'pasta_biblioteca'").fetchone()
+        pasta = linha["valor"] if linha else app.config["BIBLIOTECA"]
+        os.makedirs(pasta, exist_ok=True)
+        return pasta
 
     def buscar_jogo(id):
         return db().execute(
@@ -239,7 +255,12 @@ def criar_app(config=None):
             ).fetchone()
             if voto:
                 minha_nota = voto["nota"]
-        return render_template("jogo.html", j=j, minha_nota=minha_nota)
+        instalado = db().execute("SELECT * FROM biblioteca WHERE jogo_id = ?", (id,)).fetchone()
+        if instalado and not os.path.isdir(instalado["pasta_instalada"]):
+            db().execute("DELETE FROM biblioteca WHERE jogo_id = ?", (id,))
+            db().commit()
+            instalado = None
+        return render_template("jogo.html", j=j, minha_nota=minha_nota, instalado=instalado)
 
     @app.route("/jogo/<int:id>/avaliar", methods=["POST"])
     def avaliar(id):
@@ -332,11 +353,94 @@ def criar_app(config=None):
                     os.remove(os.path.join(pasta, nome))
                 except OSError:
                     pass
+        inst = db().execute("SELECT pasta_instalada FROM biblioteca WHERE jogo_id = ?", (id,)).fetchone()
+        if inst:
+            desinstalar_jogo(inst["pasta_instalada"])
+            db().execute("DELETE FROM biblioteca WHERE jogo_id = ?", (id,))
         db().execute("DELETE FROM jogos WHERE id = ?", (id,))
         db().commit()
         rastro("retirar: jogo id %d apagado do banco e dos arquivos" % id)
         flash("Jogo retirado do FGC.", "ok")
         return redirect(url_for("perfil"))
+
+    # Biblioteca Local (instalar, escolher pasta, jogar com 1 clique e desinstalar)
+    @app.route("/biblioteca")
+    def biblioteca():
+        pasta_atual = obter_pasta_biblioteca()
+        itens = db().execute(
+            "SELECT j.*, u.nome AS autor, b.pasta_instalada, b.executavel "
+            "FROM biblioteca b JOIN jogos j ON j.id = b.jogo_id "
+            "JOIN usuarios u ON u.id = j.usuario_id ORDER BY j.titulo ASC"
+        ).fetchall()
+        jogos_instalados = [item for item in itens if os.path.isdir(item["pasta_instalada"])]
+        return render_template("biblioteca.html", jogos=jogos_instalados, pasta_biblioteca=pasta_atual)
+
+    @app.route("/biblioteca/pasta", methods=["POST"])
+    def configurar_pasta_biblioteca():
+        nova_pasta = validar_pasta_biblioteca(request.form.get("pasta", ""))
+        if not nova_pasta:
+            flash("Caminho de pasta inválido ou sem permissão de escrita.", "erro")
+        else:
+            db().execute(
+                "INSERT INTO config_sistema (chave, valor) VALUES ('pasta_biblioteca', ?) "
+                "ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor",
+                (nova_pasta,)
+            )
+            db().commit()
+            rastro("biblioteca: pasta alterada para '%s'" % nova_pasta)
+            flash(f"Pasta da biblioteca atualizada para: {nova_pasta}", "ok")
+        return redirect(url_for("biblioteca"))
+
+    @app.route("/biblioteca/instalar/<int:id>", methods=["POST"])
+    def instalar_na_biblioteca(id):
+        j = buscar_jogo(id)
+        if not j:
+            abort(404)
+        caminho_zip = os.path.join(app.config["UPLOADS"], j["arquivo"])
+        pasta_destino = obter_pasta_biblioteca()
+        try:
+            pasta_jogo, exe_rel = instalar_jogo(caminho_zip, pasta_destino, id, j["titulo"])
+        except (ValueError, OSError) as erro:
+            flash(f"Não foi possível instalar o jogo: {erro}", "erro")
+            return redirect(url_for("jogo", id=id))
+        if not pasta_jogo:
+            flash("Arquivo .zip do jogo não encontrado no servidor.", "erro")
+            return redirect(url_for("jogo", id=id))
+        db().execute("UPDATE jogos SET downloads = COALESCE(downloads, 0) + 1 WHERE id = ?", (id,))
+        db().execute(
+            "INSERT INTO biblioteca (jogo_id, pasta_instalada, executavel) VALUES (?, ?, ?) "
+            "ON CONFLICT(jogo_id) DO UPDATE SET pasta_instalada = excluded.pasta_instalada, executavel = excluded.executavel",
+            (id, pasta_jogo, exe_rel)
+        )
+        db().commit()
+        detalhe_exe = f" (executável pronto: {exe_rel})" if exe_rel else ""
+        flash(f"Jogo instalado na Biblioteca{detalhe_exe}! Clique em Jogar.", "ok")
+        return redirect(request.form.get("origem") or url_for("jogo", id=id))
+
+    @app.route("/biblioteca/jogar/<int:id>", methods=["POST"])
+    def jogar_da_biblioteca(id):
+        inst = db().execute("SELECT * FROM biblioteca WHERE jogo_id = ?", (id,)).fetchone()
+        if not inst:
+            flash("Este jogo ainda não está instalado na sua biblioteca.", "erro")
+            return redirect(url_for("jogo", id=id))
+        ok, msg = iniciar_jogo(
+            inst["pasta_instalada"],
+            inst["executavel"],
+            modo_teste=bool(app.config.get("TESTING"))
+        )
+        flash(msg, "ok" if ok else "erro")
+        return redirect(request.form.get("origem") or url_for("jogo", id=id))
+
+    @app.route("/biblioteca/desinstalar/<int:id>", methods=["POST"])
+    def desinstalar_da_biblioteca(id):
+        inst = db().execute("SELECT * FROM biblioteca WHERE jogo_id = ?", (id,)).fetchone()
+        if inst:
+            desinstalar_jogo(inst["pasta_instalada"])
+            db().execute("DELETE FROM biblioteca WHERE jogo_id = ?", (id,))
+            db().commit()
+            rastro("biblioteca: jogo %d desinstalado" % id)
+            flash("Jogo desinstalado da biblioteca local.", "ok")
+        return redirect(request.form.get("origem") or url_for("biblioteca"))
 
     @app.errorhandler(404)
     def nao_encontrado(_):

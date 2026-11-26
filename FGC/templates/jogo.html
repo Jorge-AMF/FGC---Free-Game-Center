@@ -26,6 +26,26 @@
   <small><a href="{{ url_for('login') }}">Entre na sua conta</a> para avaliar este jogo com estrelas.</small>
   {% endif %}
 </div>
-<p class="dica"><b>Como jogar:</b> baixe o arquivo, extraia o .zip e abra o jogo no seu computador.</p>
-<a class="botao" href="{{ url_for('baixar', id=j.id) }}">Baixar</a>
+<p class="dica"><b>Como jogar:</b> instale na sua <b>Biblioteca</b> para descompactar automaticamente e abrir com 1 clique em <b>Jogar</b>, ou baixe o arquivo <code>.zip</code>.</p>
+<div class="acoes-jogo">
+  {% if instalado %}
+  <form method="post" action="{{ url_for('jogar_da_biblioteca', id=j.id) }}" class="inline-form">
+    <input type="hidden" name="origem" value="{{ url_for('jogo', id=j.id) }}">
+    <button class="btn-jogar">▶ Jogar</button>
+  </form>
+  <form method="post" action="{{ url_for('desinstalar_da_biblioteca', id=j.id) }}" class="inline-form" onsubmit="return confirm('Desinstalar este jogo da biblioteca local?');">
+    <input type="hidden" name="origem" value="{{ url_for('jogo', id=j.id) }}">
+    <button>Desinstalar</button>
+  </form>
+  {% else %}
+  <form method="post" action="{{ url_for('instalar_na_biblioteca', id=j.id) }}" class="inline-form">
+    <input type="hidden" name="origem" value="{{ url_for('jogo', id=j.id) }}">
+    <button class="btn-jogar">Instalar na Biblioteca</button>
+  </form>
+  {% endif %}
+  <a class="botao" href="{{ url_for('baixar', id=j.id) }}">Baixar .zip</a>
+</div>
+{% if instalado %}
+<p class="sha-info"><small><b>Instalado em:</b> <code>{{ instalado.pasta_instalada }}</code>{% if instalado.executavel %} · <b>Executável:</b> <code>{{ instalado.executavel }}</code>{% endif %}</small></p>
+{% endif %}
 {% endblock %}

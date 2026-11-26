@@ -8,7 +8,8 @@ def app(tmp_path):
     return criar_app({"TESTING": True,
                       "BANCO": str(tmp_path / "teste.db"),
                       "UPLOADS": str(tmp_path / "uploads"),
-                      "CAPAS": str(tmp_path / "capas")})
+                      "CAPAS": str(tmp_path / "capas"),
+                      "BIBLIOTECA": str(tmp_path / "biblioteca")})
 
 
 @pytest.fixture

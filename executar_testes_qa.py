@@ -23,6 +23,7 @@ def main():
         "--cov=validacoes",
         "--cov=capas",
         "--cov=exemplos",
+        "--cov=biblioteca",
         "--cov=rastro",
         "--cov-branch",
         "--cov-report=term-missing",

@@ -5,9 +5,11 @@
 *.sqlite
 *.sqlite3
 
-# Uploads de usuários, capas geradas e arquivos de teste gerados
+# Uploads de usuários, biblioteca local, capas geradas e arquivos de teste gerados
 uploads/
 FGC/uploads/
+biblioteca_jogos/
+FGC/biblioteca_jogos/
 arquivos_teste/
 FGC/arquivos_teste/
 static/capas/up_*

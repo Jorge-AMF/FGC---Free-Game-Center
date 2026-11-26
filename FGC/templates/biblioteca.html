@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block conteudo %}
+{% from "_capa.html" import capa %}
+<h1>Minha Biblioteca</h1>
+<div class="dica">
+  <form method="post" action="{{ url_for('configurar_pasta_biblioteca') }}" class="form-pasta">
+    <label><b>Pasta de instalação dos jogos:</b>
+      <div class="busca" style="margin-top:8px">
+        <input name="pasta" value="{{ pasta_biblioteca }}" placeholder="Ex.: D:\MeusJogosFGC">
+        <button type="submit">Alterar pasta</button>
+      </div>
+    </label>
+  </form>
+  <small>Ao clicar em <b>Instalar na Biblioteca</b> na página de qualquer jogo, o arquivo <code>.zip</code> é descompactado automaticamente nesta pasta e o executável fica pronto para abrir com o botão <b>Jogar</b>.</small>
+</div>
+
+<h2 class="sec">Jogos instalados ({{ jogos|length }})</h2>
+{% if jogos %}
+<div class="grade">
+  {% for j in jogos %}
+  <div class="card">
+    <a href="{{ url_for('jogo', id=j.id) }}"><div class="capa">{{ capa(j, 'bib') }}</div></a>
+    <div class="info">
+      <b>{{ j.titulo }}</b>
+      <small>{{ j.categoria or "Outros" }} · {{ j.executavel or "Pasta extraída" }}</small>
+      <div class="acoes-card">
+        <form method="post" action="{{ url_for('jogar_da_biblioteca', id=j.id) }}">
+          <input type="hidden" name="origem" value="{{ url_for('biblioteca') }}">
+          <button class="btn-jogar">▶ Jogar</button>
+        </form>
+        <form method="post" action="{{ url_for('desinstalar_da_biblioteca', id=j.id) }}" onsubmit="return confirm('Desinstalar este jogo da biblioteca local?');">
+          <input type="hidden" name="origem" value="{{ url_for('biblioteca') }}">
+          <button>Desinstalar</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<p>Nenhum jogo instalado ainda. Escolha um jogo na <a href="{{ url_for('index') }}">vitrine</a> e clique em <b>Instalar na Biblioteca</b>!</p>
+{% endif %}
+{% endblock %}

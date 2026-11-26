@@ -88,5 +88,9 @@ select{display:block;width:100%;padding:10px;margin:6px 0 16px;background:var(--
 .form-estrelas{display:inline-flex;align-items:center;gap:6px}
 .btn-estrela{padding:4px 10px;font-size:1.15rem;border-color:#555;color:#777}
 .btn-estrela.ativa,.btn-estrela:hover{color:var(--ouro);border-color:var(--ouro);background:transparent}
+.acoes-jogo{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.inline-form{display:inline-block;margin:0}
+.btn-jogar{background:var(--ouro);color:#0a0a0e;font-weight:700;border-color:var(--ouro)}
+.btn-jogar:hover{background:var(--ouro-claro);border-color:var(--ouro-claro);color:#0a0a0e}
 
 .dest:has(.capa-auto) span{display:none}
