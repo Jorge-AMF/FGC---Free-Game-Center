@@ -33,6 +33,10 @@
     <input type="hidden" name="origem" value="{{ url_for('jogo', id=j.id) }}">
     <button class="btn-jogar">▶ Jogar</button>
   </form>
+  <form method="post" action="{{ url_for('abrir_local_da_biblioteca', id=j.id) }}" class="inline-form">
+    <input type="hidden" name="origem" value="{{ url_for('jogo', id=j.id) }}">
+    <button>Abrir local do arquivo</button>
+  </form>
   <form method="post" action="{{ url_for('desinstalar_da_biblioteca', id=j.id) }}" class="inline-form" onsubmit="return confirm('Desinstalar este jogo da biblioteca local?');">
     <input type="hidden" name="origem" value="{{ url_for('jogo', id=j.id) }}">
     <button>Desinstalar</button>

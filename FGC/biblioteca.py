@@ -135,3 +135,31 @@ def desinstalar_jogo(pasta_instalada):
         shutil.rmtree(pasta_instalada, ignore_errors=True)
         return True
     return False
+
+
+def abrir_local_jogo(pasta_instalada, executavel_rel=None, modo_teste=False):
+    """Abre o Gerenciador de Arquivos (Windows Explorer) exatamente onde o jogo está instalado."""
+    if not pasta_instalada or not os.path.isdir(pasta_instalada):
+        return False, "Pasta do jogo não encontrada no disco."
+
+    pasta_real = os.path.realpath(pasta_instalada)
+    caminho_alvo = None
+    if executavel_rel:
+        candidato = os.path.realpath(os.path.join(pasta_real, executavel_rel))
+        if (candidato == pasta_real or candidato.startswith(pasta_real + os.sep)) and os.path.isfile(candidato):
+            caminho_alvo = candidato
+
+    rastro("biblioteca: abrindo local do arquivo '%s'" % (caminho_alvo or pasta_real))
+    if modo_teste:
+        return True, f"Local do arquivo aberto: {caminho_alvo or pasta_real}"
+
+    if os.name == "nt":
+        if caminho_alvo:
+            subprocess.Popen(["explorer", f"/select,{caminho_alvo}"])
+        else:
+            os.startfile(pasta_real)
+    elif os.name == "posix":
+        subprocess.Popen(["xdg-open", os.path.dirname(caminho_alvo) if caminho_alvo else pasta_real])
+    return True, "Local do arquivo aberto no explorador!"
+
+

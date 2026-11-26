@@ -20,7 +20,7 @@ from validacoes import (LIMITE_BYTES, validar_senha, validar_extensao,
 from rastro import rastro
 from capas import extrair_capa
 from biblioteca import (validar_pasta_biblioteca, instalar_jogo,
-                        iniciar_jogo, desinstalar_jogo)
+                        iniciar_jogo, desinstalar_jogo, abrir_local_jogo)
 
 
 def criar_app(config=None):
@@ -424,6 +424,20 @@ def criar_app(config=None):
             flash("Este jogo ainda não está instalado na sua biblioteca.", "erro")
             return redirect(url_for("jogo", id=id))
         ok, msg = iniciar_jogo(
+            inst["pasta_instalada"],
+            inst["executavel"],
+            modo_teste=bool(app.config.get("TESTING"))
+        )
+        flash(msg, "ok" if ok else "erro")
+        return redirect(request.form.get("origem") or url_for("jogo", id=id))
+
+    @app.route("/biblioteca/local/<int:id>", methods=["POST"])
+    def abrir_local_da_biblioteca(id):
+        inst = db().execute("SELECT * FROM biblioteca WHERE jogo_id = ?", (id,)).fetchone()
+        if not inst:
+            flash("Este jogo ainda não está instalado na sua biblioteca.", "erro")
+            return redirect(url_for("jogo", id=id))
+        ok, msg = abrir_local_jogo(
             inst["pasta_instalada"],
             inst["executavel"],
             modo_teste=bool(app.config.get("TESTING"))

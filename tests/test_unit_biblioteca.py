@@ -4,6 +4,7 @@ import os
 import zipfile
 import pytest
 from biblioteca import (
+    abrir_local_jogo,
     desinstalar_jogo,
     encontrar_executavel,
     extrair_zip_seguro,
@@ -80,6 +81,12 @@ class TestUnidadeBiblioteca:
         ok, msg = iniciar_jogo(pasta_inst, exe_rel, modo_teste=True)
         assert ok is True and "MeuJogo.exe" in msg
 
+        # Abrir local do arquivo no explorador
+        ok_loc, msg_loc = abrir_local_jogo(pasta_inst, exe_rel, modo_teste=True)
+        assert ok_loc is True and "MeuJogo.exe" in msg_loc
+        ok_loc_inex, _ = abrir_local_jogo(str(tmp_path / "pasta_inexistente"), None, modo_teste=True)
+        assert ok_loc_inex is False
+
         # Bloqueio de path traversal no executável e arquivo removido
         ok_trav, _ = iniciar_jogo(pasta_inst, "../../cmd.exe", modo_teste=True)
         assert ok_trav is False
@@ -118,26 +125,35 @@ class TestIntegracaoRotasBiblioteca:
         r_pasta_vazia = cliente.post("/biblioteca/pasta", data={"pasta": "   "}, follow_redirects=True)
         assert "inválido".encode() in r_pasta_vazia.data
 
-        # 2. Tenta jogar antes de instalar
+        # 2. Tenta jogar ou abrir local antes de instalar
         r_nao_inst = cliente.post("/biblioteca/jogar/1", follow_redirects=True)
         assert "ainda não está instalado".encode() in r_nao_inst.data
+        r_loc_nao_inst = cliente.post("/biblioteca/local/1", follow_redirects=True)
+        assert "ainda não está instalado".encode() in r_loc_nao_inst.data
 
         # 3. Instala na biblioteca (descompacta automaticamente e detecta SuperGame.exe)
         r_inst = cliente.post("/biblioteca/instalar/1", follow_redirects=True)
         assert b"Jogo instalado na Biblioteca" in r_inst.data
         assert b"SuperGame.exe" in r_inst.data
         assert b"Jogar" in r_inst.data
+        assert b"Abrir local do arquivo" in r_inst.data
 
-        # 4. Verifica listagem em /biblioteca e clica em Jogar
+        # 4. Verifica listagem em /biblioteca, clica em Jogar e em Abrir local do arquivo
         r_bib = cliente.get("/biblioteca")
         assert b"Super Game" in r_bib.data
         assert b"SuperGame.exe" in r_bib.data
+        assert b"Abrir local do arquivo" in r_bib.data
 
         r_jogar = cliente.post("/biblioteca/jogar/1", follow_redirects=True)
         assert b"Jogo iniciado: SuperGame.exe" in r_jogar.data
+
+        r_local = cliente.post("/biblioteca/local/1", follow_redirects=True)
+        assert b"Local do arquivo aberto:" in r_local.data
+        assert b"SuperGame.exe" in r_local.data
 
         # 5. Desinstala da biblioteca
         r_desinst = cliente.post("/biblioteca/desinstalar/1", follow_redirects=True)
         assert b"Jogo desinstalado da biblioteca local." in r_desinst.data
         assert b"Instalar na Biblioteca" in cliente.get("/jogo/1").data
         assert cliente.post("/biblioteca/instalar/999").status_code == 404
+
