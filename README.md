@@ -14,7 +14,7 @@
   <img alt="Flask" src="https://img.shields.io/badge/Flask-3-000000?logo=flask&logoColor=white">
   <img alt="SQLite" src="https://img.shields.io/badge/SQLite-WAL-003B57?logo=sqlite&logoColor=white">
   <img alt="Docker" src="https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white">
-  <img alt="Testes" src="https://img.shields.io/badge/testes%20QA-127%20passando-brightgreen">
+  <img alt="Testes" src="https://img.shields.io/badge/testes%20QA-152%20passando-brightgreen">
   <img alt="Cobertura Validações" src="https://img.shields.io/badge/cobertura%20(valida%C3%A7%C3%B5es)-100%25-brightgreen">
   <img alt="Cobertura Global" src="https://img.shields.io/badge/cobertura%20global%20de%20ramos-94%25-brightgreen">
   <img alt="Windows" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?logo=windows&logoColor=white">
@@ -40,12 +40,13 @@ Na disciplina de **Garantia da Qualidade de um Produto de Software**, o desafio 
 ## Funcionalidades
 
 - **Cadastro e login** com validações: e-mail de provedores aceitos, senha forte guardada com *hash* e sessão de usuário.
-- **Publicar jogo** em `.zip` (até 100 MB) com título, descrição e categoria.
-- **Vitrine** com **roda de destaques** (gira ao clicar nos jogos laterais ou nas setas) e grade de jogos.
+- **Publicar jogo** em `.zip` (até 100 MB) com validação real de integridade binária do pacote ZIP, título, descrição e categoria.
+- **Vitrine** com **roda de destaques** (gira ao clicar nos jogos laterais ou nas setas) e grade de jogos com média de estrelas.
 - **Abas de categorias** (Ação, Aventura, Estratégia, Simulação, Puzzle, Outros) e **busca** por título.
 - **Capas automáticas**: usa uma imagem de dentro do `.zip` (inspecionada por *magic bytes* com segurança) ou gera uma capa SVG exclusiva para cada título.
-- **Página do jogo** com "criado por" e **download**.
-- **Meu perfil**: dados do cadastro, jogos publicados e botão **Retirar** (só o dono retira).
+- **Página do jogo** com "criado por", **contador de downloads**, **hash de integridade SHA-256**, **sistema de avaliação por estrelas (1 a 5)** e botão de **download**.
+- **Meu perfil (CRUD completo)**: dados do cadastro, jogos publicados, contador de downloads e botões **Editar** (atualiza título, descrição e categoria sem reenviar o `.zip`) e **Retirar** (só o dono edita ou retira).
+- **Observabilidade e Segurança Web**: endpoint `/health` (healthcheck JSON) e cabeçalhos de proteção OWASP (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`).
 - **Funciona offline em pendrive** (Python portátil + launcher `FGC.exe` que abre o site em janela própria, sem janela de CMD) **ou via Docker**.
 - **Modo demonstração**: mostra, em uma janela de texto, por onde o código passa enquanto o site é usado.
 
@@ -84,7 +85,7 @@ Os jogos de exemplo **não** estão neste repositório (cada um tem a sua própr
 
 ## Testes e Qualidade de Software (QA)
 
-O projeto conta com um **plano de testes documentado** (estratégia por nível, matriz de rastreabilidade requisito × caso de teste, critérios de entrada, saída e aprovação) e uma suíte expandida de **127 testes automatizados com Pytest**, atingindo **100% de cobertura de ramos nas regras de negócio (`validacoes.py`)** e **94% de cobertura global de ramos em toda a aplicação**.
+O projeto conta com um **plano de testes documentado** (estratégia por nível, matriz de rastreabilidade requisito × caso de teste, critérios de entrada, saída e aprovação) e uma suíte expandida de **152 testes automatizados com Pytest**, atingindo **100% de cobertura de ramos nas regras de negócio (`validacoes.py`)** e **94% de cobertura global de ramos em toda a aplicação**.
 
 | Nível | O que cobre | Técnica de QA |
 |---|---|---|
@@ -120,6 +121,7 @@ pytest -v --cov=app --cov=validacoes --cov=capas --cov=exemplos --cov=rastro --c
 | RN06 | Só usuários autenticados publicam; listar e baixar é livre. |
 | RN07 | Todos os jogos são gratuitos. |
 | RN08 | O e-mail precisa ser de um provedor aceito (Gmail, Outlook, Hotmail, iCloud, Proton, Tuta). |
+| RN09 | A avaliação por estrelas deve ser um número inteiro de 1 a 5 (1 voto por usuário por jogo, atualizável). |
 
 ## Estrutura do projeto
 

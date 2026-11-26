@@ -141,3 +141,4 @@ class TestCarregadorExemplos:
         with sqlite3.connect(app.config["BANCO"]) as con:
             jogos = con.execute("SELECT titulo, categoria FROM jogos").fetchall()
         assert jogos == [("Teeworlds", "Ação")]
+

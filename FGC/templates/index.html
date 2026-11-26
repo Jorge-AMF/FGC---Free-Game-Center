@@ -66,7 +66,10 @@
   {% for j in jogos %}
   <a class="card" href="{{ url_for('jogo', id=j.id) }}">
     <div class="capa">{{ capa(j) }}</div>
-    <div class="info"><b>{{ j.titulo }}</b><small>criado por {{ j.criador or j.autor }}</small></div>
+    <div class="info">
+      <b>{{ j.titulo }}</b>
+      <small>criado por {{ j.criador or j.autor }}{% if j.total_votos %} · ★ {{ j.media_nota }}{% endif %}</small>
+    </div>
   </a>
   {% endfor %}
 </div>

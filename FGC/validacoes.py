@@ -1,6 +1,7 @@
 # Regras de validação do FGC. São funções pequenas e separadas de propósito:
 # assim dá para testá-las sozinhas (testes de unidade, caixa-branca).
 import re
+import zipfile
 
 from rastro import rastro
 
@@ -61,3 +62,34 @@ CATEGORIAS = ["Ação", "Aventura", "Estratégia", "Simulação", "Puzzle", "Out
 def validar_categoria(categoria):
     """Extensão do RF04: aceita só categorias da lista; qualquer outra vira 'Outros'."""
     return categoria if categoria in CATEGORIAS else "Outros"
+
+
+def validar_nota(nota):
+    """RN09: avaliação por estrelas deve ser um número inteiro de 1 a 5."""
+    try:
+        if isinstance(nota, bool):
+            ok = False
+        else:
+            valor = int(str(nota).strip())
+            ok = 1 <= valor <= 5
+    except (ValueError, TypeError):
+        ok = False
+    rastro("validar_nota: '%s' esta entre 1 e 5? %s" % (nota, "sim" if ok else "nao"))
+    return ok
+
+
+def validar_conteudo_zip(arquivo_ou_caminho):
+    """RN03 (integridade binária): garante que o arquivo possui estrutura ZIP real (magic bytes PK) e não está corrompido."""
+    if not arquivo_ou_caminho:
+        return False
+    if hasattr(arquivo_ou_caminho, "seek") and hasattr(arquivo_ou_caminho, "read"):
+        pos = arquivo_ou_caminho.tell()
+        arquivo_ou_caminho.seek(0)
+        cabecalho = arquivo_ou_caminho.read(4)
+        arquivo_ou_caminho.seek(0)
+        ok = (cabecalho.startswith(b"PK\x03\x04") or cabecalho.startswith(b"PK\x05\x06")) and zipfile.is_zipfile(arquivo_ou_caminho)
+        arquivo_ou_caminho.seek(pos)
+        return bool(ok)
+    return bool(zipfile.is_zipfile(arquivo_ou_caminho))
+
+

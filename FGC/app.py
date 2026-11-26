@@ -12,10 +12,11 @@ PASTA = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, PASTA)
 
 from flask import (Flask, render_template, request, redirect, url_for,
-                   session, flash, send_from_directory, abort, g)
+                   session, flash, send_from_directory, abort, g, jsonify)
 from werkzeug.security import generate_password_hash, check_password_hash
 from validacoes import (LIMITE_BYTES, validar_senha, validar_extensao,
-                        validar_tamanho, validar_titulo, CATEGORIAS, validar_categoria, validar_email)
+                        validar_tamanho, validar_titulo, CATEGORIAS, validar_categoria,
+                        validar_email, validar_nota, validar_conteudo_zip)
 from rastro import rastro
 from capas import extrair_capa
 
@@ -45,6 +46,9 @@ def criar_app(config=None):
 
     @app.after_request
     def tempo_resposta(resposta):
+        resposta.headers.setdefault("X-Content-Type-Options", "nosniff")
+        resposta.headers.setdefault("X-Frame-Options", "DENY")
+        resposta.headers.setdefault("Referrer-Policy", "same-origin")
         if not request.path.startswith("/static") and "inicio" in g:
             rastro("resposta %s em %.0f ms" % (resposta.status_code, (time.perf_counter() - g.inicio) * 1000))
         return resposta
@@ -82,27 +86,41 @@ def criar_app(config=None):
                 usuario_id INTEGER NOT NULL REFERENCES usuarios(id));
         """)
         colunas = [c["name"] for c in db().execute("PRAGMA table_info(jogos)")]
-        for coluna in ("capa", "categoria", "criador"):  # bancos antigos ganham as colunas novas
+        for coluna in ("capa", "categoria", "criador", "sha256"):  # bancos antigos ganham as colunas novas
             if coluna not in colunas:
                 db().execute("ALTER TABLE jogos ADD COLUMN %s TEXT" % coluna)
+        if "downloads" not in colunas:
+            db().execute("ALTER TABLE jogos ADD COLUMN downloads INTEGER NOT NULL DEFAULT 0")
         db().executescript("""
+            CREATE TABLE IF NOT EXISTS avaliacoes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                jogo_id INTEGER NOT NULL REFERENCES jogos(id) ON DELETE CASCADE,
+                usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+                nota INTEGER NOT NULL CHECK(nota BETWEEN 1 AND 5),
+                UNIQUE(jogo_id, usuario_id));
             CREATE INDEX IF NOT EXISTS idx_jogos_categoria_id ON jogos(categoria, id DESC);
             CREATE INDEX IF NOT EXISTS idx_jogos_usuario_id ON jogos(usuario_id, id DESC);
+            CREATE INDEX IF NOT EXISTS idx_avaliacoes_jogo_id ON avaliacoes(jogo_id);
         """)
         db().execute("UPDATE jogos SET categoria = 'Outros' WHERE categoria IS NULL")
         db().commit()
 
     def buscar_jogo(id):
         return db().execute(
-            "SELECT j.*, u.nome AS autor FROM jogos j "
-            "JOIN usuarios u ON u.id = j.usuario_id WHERE j.id = ?", (id,)).fetchone()
+            "SELECT j.*, u.nome AS autor, "
+            "COALESCE((SELECT ROUND(AVG(nota), 1) FROM avaliacoes WHERE jogo_id = j.id), 0) AS media_nota, "
+            "(SELECT COUNT(*) FROM avaliacoes WHERE jogo_id = j.id) AS total_votos "
+            "FROM jogos j JOIN usuarios u ON u.id = j.usuario_id WHERE j.id = ?", (id,)).fetchone()
 
     # RF04 - listar e buscar jogos (por título e por categoria)
     @app.route("/")
     def index():
         q = request.args.get("q", "").strip()
         categoria = request.args.get("categoria", "")
-        sql = "SELECT j.*, u.nome AS autor FROM jogos j JOIN usuarios u ON u.id = j.usuario_id"
+        sql = ("SELECT j.*, u.nome AS autor, "
+               "COALESCE((SELECT ROUND(AVG(nota), 1) FROM avaliacoes WHERE jogo_id = j.id), 0) AS media_nota, "
+               "(SELECT COUNT(*) FROM avaliacoes WHERE jogo_id = j.id) AS total_votos "
+               "FROM jogos j JOIN usuarios u ON u.id = j.usuario_id")
         condicoes, args = [], []
         if q:
             condicoes.append("j.titulo LIKE ?")
@@ -188,17 +206,21 @@ def criar_app(config=None):
                 rastro("publicar: arquivo medido em %d bytes" % tamanho)
                 if not validar_tamanho(tamanho):
                     flash("Tamanho inválido: o arquivo deve ter no máximo 100 MB.", "erro")
+                elif not validar_conteudo_zip(arquivo.stream):
+                    flash("Arquivo inválido ou corrompido: o conteúdo não é um pacote .zip válido.", "erro")
                 else:
                     nome_salvo = uuid.uuid4().hex + ".zip"
                     caminho = os.path.join(app.config["UPLOADS"], nome_salvo)
                     arquivo.save(caminho)
+                    with open(caminho, "rb") as f_hash:
+                        sha256 = hashlib.file_digest(f_hash, "sha256").hexdigest()
                     capa = extrair_capa(caminho, app.config["CAPAS"])
-                    rastro("publicar: arquivo salvo; capa tirada do zip: %s" % (capa or "nenhuma (usa capa automatica)"))
+                    rastro("publicar: arquivo salvo (sha256=%s...); capa tirada do zip: %s" % (sha256[:12], capa or "nenhuma (usa capa automatica)"))
                     cursor = db().execute(
-                        "INSERT INTO jogos (titulo, descricao, arquivo, nome_original, tamanho, usuario_id, categoria, capa) "
-                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                        "INSERT INTO jogos (titulo, descricao, arquivo, nome_original, tamanho, usuario_id, categoria, capa, sha256) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                         (titulo, descricao, nome_salvo, arquivo.filename, tamanho, session["usuario_id"],
-                         validar_categoria(request.form.get("categoria")), capa))
+                         validar_categoria(request.form.get("categoria")), capa, sha256))
                     db().commit()
                     flash("Jogo publicado!", "ok")
                     return redirect(url_for("jogo", id=cursor.lastrowid))
@@ -209,17 +231,82 @@ def criar_app(config=None):
         j = buscar_jogo(id)
         if not j:
             abort(404)
-        return render_template("jogo.html", j=j)
+        minha_nota = None
+        if "usuario_id" in session:
+            voto = db().execute(
+                "SELECT nota FROM avaliacoes WHERE jogo_id = ? AND usuario_id = ?",
+                (id, session["usuario_id"])
+            ).fetchone()
+            if voto:
+                minha_nota = voto["nota"]
+        return render_template("jogo.html", j=j, minha_nota=minha_nota)
 
-    # RF05 - baixar jogo
+    @app.route("/jogo/<int:id>/avaliar", methods=["POST"])
+    def avaliar(id):
+        if "usuario_id" not in session:
+            flash("Faça login para avaliar um jogo.", "erro")
+            return redirect(url_for("login"))
+        if not buscar_jogo(id):
+            abort(404)
+        nota_str = request.form.get("nota", "")
+        if not validar_nota(nota_str):
+            flash("Escolha uma nota válida de 1 a 5 estrelas.", "erro")
+            return redirect(url_for("jogo", id=id))
+        nota = int(nota_str)
+        db().execute(
+            "INSERT INTO avaliacoes (jogo_id, usuario_id, nota) VALUES (?, ?, ?) "
+            "ON CONFLICT(jogo_id, usuario_id) DO UPDATE SET nota = excluded.nota",
+            (id, session["usuario_id"], nota)
+        )
+        db().commit()
+        rastro("avaliar: jogo id %d recebeu nota %d do usuario %d" % (id, nota, session["usuario_id"]))
+        flash("Avaliação registrada!", "ok")
+        return redirect(url_for("jogo", id=id))
+
+    @app.route("/jogo/<int:id>/editar", methods=["GET", "POST"])
+    def editar(id):
+        if "usuario_id" not in session:
+            flash("Faça login para editar o seu jogo.", "erro")
+            return redirect(url_for("login"))
+        j = db().execute(
+            "SELECT * FROM jogos WHERE id = ? AND usuario_id = ?",
+            (id, session["usuario_id"])
+        ).fetchone()
+        if not j:
+            abort(404)
+        if request.method == "POST":
+            titulo = request.form.get("titulo", "").strip()
+            descricao = request.form.get("descricao", "").strip()
+            categoria = validar_categoria(request.form.get("categoria"))
+            if not validar_titulo(titulo):
+                flash("O título é obrigatório.", "erro")
+            else:
+                db().execute(
+                    "UPDATE jogos SET titulo = ?, descricao = ?, categoria = ? WHERE id = ?",
+                    (titulo, descricao, categoria, id)
+                )
+                db().commit()
+                rastro("editar: jogo id %d atualizado" % id)
+                flash("Dados do jogo atualizados!", "ok")
+                return redirect(url_for("perfil"))
+        return render_template("editar.html", j=j, categorias=CATEGORIAS)
+
+    # RF05 - baixar jogo (incrementa contador de downloads)
     @app.route("/baixar/<int:id>")
     def baixar(id):
         j = buscar_jogo(id)
         if not j:
             abort(404)
+        db().execute("UPDATE jogos SET downloads = COALESCE(downloads, 0) + 1 WHERE id = ?", (id,))
+        db().commit()
         rastro("baixar: entregando o arquivo '%s' (jogo id %d)" % (j["nome_original"], id))
         return send_from_directory(app.config["UPLOADS"], j["arquivo"],
                                    as_attachment=True, download_name=j["nome_original"])
+
+    @app.route("/health")
+    def health():
+        total_jogos = db().execute("SELECT COUNT(*) FROM jogos").fetchone()[0]
+        return jsonify({"status": "ok", "banco": "conectado", "jogos": total_jogos}), 200
 
     # Perfil: dados do cadastro e jogos publicados, com botão para retirar
     @app.route("/perfil")

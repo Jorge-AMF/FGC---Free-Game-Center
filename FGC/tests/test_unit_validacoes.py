@@ -5,14 +5,18 @@ Técnicas aplicadas:
 - Análise de Valor-Limite (Boundary Value Analysis - BVA)
 - Testes parametrizados e robustez contra entradas nulas/malformadas
 """
+import io
+import zipfile
 import pytest
 from validacoes import (
     CATEGORIAS,
     DOMINIOS_PERMITIDOS,
     LIMITE_BYTES,
     validar_categoria,
+    validar_conteudo_zip,
     validar_email,
     validar_extensao,
+    validar_nota,
     validar_senha,
     validar_tamanho,
     validar_titulo,
@@ -165,3 +169,58 @@ class TestValidarCategoria:
     ])
     def test_converte_categoria_invalida_para_outros(self, categoria_invalida):
         assert validar_categoria(categoria_invalida) == "Outros"
+
+
+class TestValidarNota:
+    """RN09: Avaliação de 1 a 5 estrelas (Análise de Valor-Limite)."""
+
+    @pytest.mark.parametrize("nota,esperado", [
+        (-1, False),
+        (0, False),       # limite inferior inválido (BVA)
+        (1, True),        # limite inferior válido (BVA)
+        (3, True),        # valor nominal
+        (5, True),        # limite superior válido (BVA)
+        (6, False),       # limite superior inválido (BVA)
+        ("1", True),
+        ("5", True),
+        ("0", False),
+        ("6", False),
+        ("3.5", False),
+        ("abc", False),
+        ("", False),
+        (None, False),
+        (True, False),
+    ])
+    def test_analise_valor_limite_nota_estrelas(self, nota, esperado):
+        assert validar_nota(nota) is esperado
+
+
+class TestValidarConteudoZip:
+    """RN03 (Integridade): Garante que arquivos falsos renomeados para .zip são rejeitados."""
+
+    def test_aceita_stream_e_arquivo_zip_valido(self, tmp_path):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("jogo.txt", "conteudo")
+        buf.seek(0)
+        assert validar_conteudo_zip(buf) is True
+
+        arq_zip = tmp_path / "valido.zip"
+        arq_zip.write_bytes(buf.getvalue())
+        assert validar_conteudo_zip(str(arq_zip)) is True
+
+    @pytest.mark.parametrize("conteudo_falso", [
+        b"",
+        b"MZ\x90\x00\x03\x00\x00\x00",  # executável .exe renomeado para .zip
+        b"texto simples renomeado para .zip",
+        b"\x89PNG\r\n\x1a\n",            # imagem renomeada para .zip
+    ])
+    def test_recusa_arquivos_falsos_renomeados_para_zip(self, conteudo_falso, tmp_path):
+        assert validar_conteudo_zip(io.BytesIO(conteudo_falso)) is False
+        falso_path = tmp_path / "falso.zip"
+        falso_path.write_bytes(conteudo_falso)
+        assert validar_conteudo_zip(str(falso_path)) is False
+        assert validar_conteudo_zip(None) is False
+        assert validar_conteudo_zip(str(tmp_path / "nao_existe.zip")) is False
+
+

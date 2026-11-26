@@ -38,7 +38,8 @@ def test_ct08_recusa_exe(cliente):
 def test_ct07_ct14_publicar_e_baixar_igual(cliente):
     cadastrar(cliente)
     entrar(cliente)
-    conteudo = b"conteudo do jogo" * 1000
+    buf = pacote({"jogo.txt": "conteudo do jogo" * 100})
+    conteudo = buf.getvalue()
     r = cliente.post("/publicar",
                      data={"titulo": "Jogo Teste", "arquivo": (io.BytesIO(conteudo), "jogo.zip")},
                      content_type="multipart/form-data", follow_redirects=True)
@@ -52,7 +53,7 @@ def test_ct07_ct14_publicar_e_baixar_igual(cliente):
 
 def publicar(c, titulo, categoria):
     return c.post("/publicar", data={"titulo": titulo, "categoria": categoria,
-                                     "arquivo": (io.BytesIO(b"x" * 100), "j.zip")},
+                                     "arquivo": (pacote({"j.txt": "x" * 100}), "j.zip")},
                   content_type="multipart/form-data", follow_redirects=True)
 
 

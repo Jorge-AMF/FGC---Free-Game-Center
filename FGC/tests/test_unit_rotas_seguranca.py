@@ -120,3 +120,93 @@ class TestPublicacaoListagemEDownloadQA:
         )
         assert r_413.status_code == 413
         assert "grande demais".encode() in r_413.data
+
+    def test_recusa_arquivo_falso_renomeado_para_zip(self, cliente):
+        self._autenticar(cliente)
+        r_falso = cliente.post(
+            "/publicar",
+            data={"titulo": "Falso Zip", "arquivo": (io.BytesIO(b"nao eh um zip real"), "falso.zip")},
+            content_type="multipart/form-data",
+        )
+        assert "não é um pacote .zip válido".encode() in r_falso.data
+
+    def test_contador_downloads_e_hash_sha256(self, cliente):
+        self._autenticar(cliente)
+        cliente.post(
+            "/publicar",
+            data={"titulo": "Jogo SHA", "categoria": "Ação", "arquivo": (criar_zip_memoria(), "sha.zip")},
+            content_type="multipart/form-data",
+        )
+        pagina_antes = cliente.get("/jogo/1").data
+        assert b"0 downloads" in pagina_antes
+        assert b"Integridade (SHA-256):" in pagina_antes
+
+        assert cliente.get("/baixar/1").status_code == 200
+        assert b"1 download" in cliente.get("/jogo/1").data
+        assert cliente.get("/baixar/1").status_code == 200
+        assert b"2 downloads" in cliente.get("/jogo/1").data
+
+    def test_avaliacao_estrelas_e_atualizacao_de_voto(self, cliente):
+        self._autenticar(cliente)
+        cliente.post(
+            "/publicar",
+            data={"titulo": "Jogo Estrelas", "categoria": "Puzzle", "arquivo": (criar_zip_memoria(), "e.zip")},
+            content_type="multipart/form-data",
+        )
+        # Nota inválida (fora de 1..5)
+        r_inv = cliente.post("/jogo/1/avaliar", data={"nota": "6"}, follow_redirects=True)
+        assert "nota válida de 1 a 5".encode() in r_inv.data
+
+        # Nota válida (5 estrelas) e depois atualização do mesmo usuário para 4 estrelas
+        r_ok = cliente.post("/jogo/1/avaliar", data={"nota": "5"}, follow_redirects=True)
+        assert "Avaliação registrada!".encode() in r_ok.data
+        assert b"5.0 (1)" in r_ok.data
+
+        r_atualiza = cliente.post("/jogo/1/avaliar", data={"nota": "4"}, follow_redirects=True)
+        assert b"4.0 (1)" in r_atualiza.data
+        assert cliente.post("/jogo/999/avaliar", data={"nota": "5"}).status_code == 404
+
+        # Sem login redireciona
+        cliente.get("/logout")
+        assert cliente.post("/jogo/1/avaliar", data={"nota": "5"}).status_code == 302
+
+    def test_editar_jogo_pelo_dono_e_bloqueio_de_terceiros(self, cliente):
+        self._autenticar(cliente)
+        cliente.post(
+            "/publicar",
+            data={"titulo": "Titulo Antigo", "categoria": "Outros", "arquivo": (criar_zip_memoria(), "ed.zip")},
+            content_type="multipart/form-data",
+        )
+        assert cliente.get("/jogo/1/editar").status_code == 200
+
+        # Título vazio ao editar
+        r_vazio = cliente.post("/jogo/1/editar", data={"titulo": "  ", "descricao": "Nova", "categoria": "Ação"})
+        assert "O título é obrigatório.".encode() in r_vazio.data
+
+        # Edição válida
+        r_ed = cliente.post(
+            "/jogo/1/editar",
+            data={"titulo": "Titulo Novo", "descricao": "Descricao atualizada", "categoria": "Ação"},
+            follow_redirects=True,
+        )
+        assert b"Dados do jogo atualizados!" in r_ed.data
+        assert b"Titulo Novo" in cliente.get("/jogo/1").data
+
+        # Outro usuário não pode editar
+        cliente.get("/logout")
+        assert cliente.get("/jogo/1/editar").status_code == 302
+        cliente.post("/cadastro", data={"nome": "Outro", "email": "outro@gmail.com", "senha": SENHA})
+        cliente.post("/login", data={"email": "outro@gmail.com", "senha": SENHA})
+        assert cliente.get("/jogo/1/editar").status_code == 404
+        assert cliente.post("/jogo/1/editar", data={"titulo": "Hack"}).status_code == 404
+
+    def test_healthcheck_e_headers_de_seguranca_owasp(self, cliente):
+        r = cliente.get("/health")
+        assert r.status_code == 200
+        dados = r.get_json()
+        assert dados["status"] == "ok" and dados["banco"] == "conectado"
+        assert r.headers.get("X-Content-Type-Options") == "nosniff"
+        assert r.headers.get("X-Frame-Options") == "DENY"
+        assert r.headers.get("Referrer-Policy") == "same-origin"
+
+
