@@ -1,5 +1,0 @@
-Coloque aqui os .zip dos jogos de exemplo (até 100 MB cada), sem extrair e sem renomear.
-Nomes que começam com teeworlds, openttd, luanti (ou minetest), unciv, mindustry ou puzzles ganham título, descrição, categoria e criador prontos.
-CAPA: para o jogo aparecer com uma imagem dele, tire um print do jogo (Win+Shift+S) e salve aqui com o MESMO NOME do .zip
-(ex.: teeworlds-0.7.5-win64.zip -> teeworlds-0.7.5-win64.png). Sem print, o FGC procura uma imagem dentro do .zip;
-se não achar, usa a capa automática.
