@@ -1,0 +1,176 @@
+{
+ "resultados": [
+  {
+   "id": "CT01",
+   "status": "Aprovado",
+   "obtido": "Cadastro válido: 1 registro(s) em usuarios; mensagem 'Conta criada!' exibida.",
+   "evid": ""
+  },
+  {
+   "id": "CT02",
+   "status": "Aprovado",
+   "obtido": "Segundo cadastro: mensagem 'E-mail já cadastrado.'; usuarios continua com 1 registro.",
+   "evid": ""
+  },
+  {
+   "id": "CT03",
+   "status": "Aprovado",
+   "obtido": "7 car.=recusada; 8 car.=aceita; sem maiúscula=recusada; sem minúscula=recusada; sem número=recusada; sem símbolo=recusada.",
+   "evid": ""
+  },
+  {
+   "id": "CT04",
+   "status": "Aprovado",
+   "obtido": "Campo senha_hash começa com 'scrypt:...' (hash), diferente de 'Senha@123'.",
+   "evid": ""
+  },
+  {
+   "id": "CT05",
+   "status": "Aprovado",
+   "obtido": "Login retornou 302 (redirect); /perfil retornou 200 e exibe os dados do usuário.",
+   "evid": ""
+  },
+  {
+   "id": "CT06",
+   "status": "Aprovado",
+   "obtido": "Senha errada: HTTP 200 com mensagem 'E-mail ou senha incorretos.'; /perfil continua protegido (HTTP 302).",
+   "evid": ""
+  },
+  {
+   "id": "CT07",
+   "status": "Aprovado",
+   "obtido": "Publicação de .zip de 5 MB: HTTP 302 (redirect para a página do jogo); título presente na vitrine.",
+   "evid": ""
+  },
+  {
+   "id": "CT08",
+   "status": "Aprovado",
+   "obtido": "Arquivo .exe: mensagem 'Arquivo recusado: só são aceitos arquivos .zip.'; 0 jogos gravados.",
+   "evid": ""
+  },
+  {
+   "id": "CT09",
+   "status": "Aprovado",
+   "obtido": "ZIP real de 104.857.600 B: aceito (HTTP 302). ZIP de 104.857.601 B: recusado com 'Tamanho inválido'. Função validar_tamanho confirma os dois limites.",
+   "evid": ""
+  },
+  {
+   "id": "CT10",
+   "status": "Aprovado",
+   "obtido": "Título vazio: mensagem 'O título é obrigatório.'; 0 jogos gravados.",
+   "evid": ""
+  },
+  {
+   "id": "CT11",
+   "status": "Aprovado",
+   "obtido": "GET /publicar sem login: HTTP 302, Location=/login.",
+   "evid": ""
+  },
+  {
+   "id": "CT12",
+   "status": "Aprovado",
+   "obtido": "Busca 'Jogo' retorna 'Jogo Teste'.",
+   "evid": ""
+  },
+  {
+   "id": "CT13",
+   "status": "Aprovado",
+   "obtido": "Busca 'xyz123': página exibe 'Nenhum jogo encontrado.'.",
+   "evid": ""
+  },
+  {
+   "id": "CT14",
+   "status": "Aprovado",
+   "obtido": "Download HTTP 200; 5242880 bytes recebidos; SHA-256 idêntico ao original (18179dd7ce6d...).",
+   "evid": ""
+  },
+  {
+   "id": "CT22",
+   "status": "Aprovado",
+   "obtido": "Após 2 downloads, contador=2; hash SHA-256 exibido na página do jogo.",
+   "evid": ""
+  },
+  {
+   "id": "CT15",
+   "status": "Aprovado",
+   "obtido": "/baixar/9999: HTTP 404 com página amigável ('Jogo ou página não encontrada.').",
+   "evid": ""
+  },
+  {
+   "id": "CT16",
+   "status": "Aprovado",
+   "obtido": "Filtro 'Ação' mostra só JogoAcao; filtro 'Puzzle' mostra só JogoPuzzle.",
+   "evid": ""
+  },
+  {
+   "id": "CT17",
+   "status": "Aprovado",
+   "obtido": "Outro usuário: HTTP 404 (jogo mantido). Dono retirou: 0 jogos no banco e download passa a HTTP 404.",
+   "evid": ""
+  },
+  {
+   "id": "CT18",
+   "status": "Aprovado",
+   "obtido": "Zip com PNG: capa gravada ('up_9479e5f23b694bf8ad615507446938a7.png'). Zip sem imagem: capa=None (capa automática).",
+   "evid": ""
+  },
+  {
+   "id": "CT19",
+   "status": "Aprovado",
+   "obtido": "8 provedores aceitos conferidos; yahoo.com e e-mail sem @ recusados.",
+   "evid": ""
+  },
+  {
+   "id": "CT20",
+   "status": "Aprovado",
+   "obtido": "Edição do dono salva título/categoria; título vazio recusado; outro usuário recebe HTTP 404.",
+   "evid": ""
+  },
+  {
+   "id": "CT21",
+   "status": "Aprovado",
+   "obtido": "Nota 5 substituída por 4 (1 registro); 0 e 6 recusadas; sem login redireciona para /login.",
+   "evid": ""
+  },
+  {
+   "id": "CT23",
+   "status": "Aprovado",
+   "obtido": "falso.zip, .zip vazio e .zip corrompido: os 3 recusados com mensagem; 0 jogos gravados.",
+   "evid": ""
+  },
+  {
+   "id": "CT24",
+   "status": "Aprovado",
+   "obtido": "Pasta configurada, jogo instalado e listado, 'Jogar' em modo de teste (simulado), abrir local, desinstalar (0 registros); jogar sem instalar avisa 'não está instalado'.",
+   "evid": ""
+  },
+  {
+   "id": "CT25",
+   "status": "Aprovado",
+   "obtido": "Zip com '../fora.txt': nenhum arquivo criado fora da pasta. Execução de caminho externo: ok=False, mensagem='Executável inválido fora da pasta do jogo.'.",
+   "evid": ""
+  },
+  {
+   "id": "CT26",
+   "status": "Aprovado",
+   "obtido": "/health: HTTP 200 {'banco': 'conectado', 'jogos': 1, 'status': 'ok'}; cabeçalhos presentes: X-Content-Type-Options=nosniff, X-Frame-Options=DENY, Referrer-Policy=same-origin.",
+   "evid": ""
+  },
+  {
+   "id": "CT27",
+   "status": "Aprovado",
+   "obtido": "Sem login: GET /biblioteca=302; POST pasta=302 (pasta criada: False); instalar=302; jogar=302; desinstalar=302.",
+   "evid": ""
+  }
+ ],
+ "r16": {
+  "biblioteca": 302,
+  "pasta": 302,
+  "pasta_criada": false,
+  "instalar": 302,
+  "jogar": 302,
+  "jogar_msg": [],
+  "desinstalar": 302,
+  "instalado_por_anonimo": true
+ }
+}

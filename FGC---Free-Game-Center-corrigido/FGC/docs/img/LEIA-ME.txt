@@ -1,0 +1,9 @@
+Imagens usadas no README.md. Coloque aqui, com estes nomes:
+
+banner.png     (já incluída)  - imagem de capa do repositório
+home.png       - print da página inicial (vitrine com a roda de destaques e a grade de jogos)
+perfil.png     - print da página "Meu perfil" com um jogo publicado e o botão Retirar
+testes.png     - print do rodar_testes.bat mostrando "20 passed"
+cobertura.png  - print do relatório de cobertura (htmlcov) em validacoes.py
+
+Dica: tire os prints com Win + Shift + S e salve como PNG.

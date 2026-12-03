@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<h1>Editar jogo</h1>
+<form method="post">
+  <label>Título <input name="titulo" value="{{ j.titulo }}"></label>
+  <label>Descrição <textarea name="descricao" rows="4">{{ j.descricao or "" }}</textarea></label>
+  <label>Categoria
+    <select name="categoria">
+      {% for c in categorias %}
+      <option value="{{ c }}" {{ "selected" if j.categoria == c }}>{{ c }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button>Salvar alterações</button>
+  <a class="botao" href="{{ url_for('perfil') }}">Cancelar</a>
+</form>
+{% endblock %}
+

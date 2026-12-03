@@ -1,0 +1,72 @@
+--- a/FGC/app.py
++++ b/FGC/app.py
+@@ -363,9 +363,19 @@
+         flash("Jogo retirado do FGC.", "ok")
+         return redirect(url_for("perfil"))
+ 
++    def exige_login():
++        """BUG-001: as rotas da biblioteca só funcionam com usuário logado."""
++        if "usuario_id" not in session:
++            flash("Faça login para usar a biblioteca.", "erro")
++            return redirect(url_for("login"))
++        return None
++
+     # Biblioteca Local (instalar, escolher pasta, jogar com 1 clique e desinstalar)
+     @app.route("/biblioteca")
+     def biblioteca():
++        negado = exige_login()
++        if negado:
++            return negado
+         pasta_atual = obter_pasta_biblioteca()
+         itens = db().execute(
+             "SELECT j.*, u.nome AS autor, b.pasta_instalada, b.executavel "
+@@ -377,6 +387,9 @@
+ 
+     @app.route("/biblioteca/pasta", methods=["POST"])
+     def configurar_pasta_biblioteca():
++        negado = exige_login()
++        if negado:
++            return negado
+         nova_pasta = validar_pasta_biblioteca(request.form.get("pasta", ""))
+         if not nova_pasta:
+             flash("Caminho de pasta inválido ou sem permissão de escrita.", "erro")
+@@ -393,6 +406,9 @@
+ 
+     @app.route("/biblioteca/instalar/<int:id>", methods=["POST"])
+     def instalar_na_biblioteca(id):
++        negado = exige_login()
++        if negado:
++            return negado
+         j = buscar_jogo(id)
+         if not j:
+             abort(404)
+@@ -419,6 +435,9 @@
+ 
+     @app.route("/biblioteca/jogar/<int:id>", methods=["POST"])
+     def jogar_da_biblioteca(id):
++        negado = exige_login()
++        if negado:
++            return negado
+         inst = db().execute("SELECT * FROM biblioteca WHERE jogo_id = ?", (id,)).fetchone()
+         if not inst:
+             flash("Este jogo ainda não está instalado na sua biblioteca.", "erro")
+@@ -433,6 +452,9 @@
+ 
+     @app.route("/biblioteca/local/<int:id>", methods=["POST"])
+     def abrir_local_da_biblioteca(id):
++        negado = exige_login()
++        if negado:
++            return negado
+         inst = db().execute("SELECT * FROM biblioteca WHERE jogo_id = ?", (id,)).fetchone()
+         if not inst:
+             flash("Este jogo ainda não está instalado na sua biblioteca.", "erro")
+@@ -447,6 +469,9 @@
+ 
+     @app.route("/biblioteca/desinstalar/<int:id>", methods=["POST"])
+     def desinstalar_da_biblioteca(id):
++        negado = exige_login()
++        if negado:
++            return negado
+         inst = db().execute("SELECT * FROM biblioteca WHERE jogo_id = ?", (id,)).fetchone()
+         if inst:
+             desinstalar_jogo(inst["pasta_instalada"])

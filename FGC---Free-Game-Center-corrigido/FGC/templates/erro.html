@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<h1>Ops!</h1>
+<p>{{ mensagem }}</p>
+<a class="botao" href="{{ url_for('index') }}">Voltar ao início</a>
+{% endblock %}

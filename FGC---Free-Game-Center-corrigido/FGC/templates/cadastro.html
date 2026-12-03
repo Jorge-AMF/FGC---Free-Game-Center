@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<h1>Criar conta</h1>
+<form method="post">
+  <label>Nome <input name="nome"></label>
+  <label>E-mail <input name="email" type="email"></label>
+  <label>Senha (mín. 8 caracteres, com maiúscula, minúscula, número e símbolo) <input name="senha" type="password"></label>
+  <button>Cadastrar</button>
+</form>
+{% endblock %}
